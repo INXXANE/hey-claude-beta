@@ -1,0 +1,41 @@
+name: Try
+on:
+  push:
+    paths: [.github/workflows/try.yml]
+permissions:
+  contents: read
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      LOGS_URL: ${{ secrets.LOGS_URL }}
+    steps:
+      - name: Both secrets work
+        run: |
+          bad=0
+          if [ -z "$SIGNING_KEY" ]; then echo "SIGNING_KEY missing"; bad=1; else
+            echo "$SIGNING_KEY" | tr -d '\r\n ' | base64 -d > key.p12 || { echo "SIGNING_KEY isn't base64"; bad=1; }
+            print=$(keytool -list -v -keystore key.p12 -storetype PKCS12 -storepass heyclaude 2>/dev/null | grep "SHA256:" | head -1 | sed 's/.*SHA256: *//' | tr -d ': \r' | tr A-F a-f)
+            [ "$print" = bf7baba19c7fb93ba56fc7d7b7dd0d7c8f8751973b08e20df563bc5681da7856 ] && echo "SIGNING_KEY ok" || { echo "SIGNING_KEY is another key or damaged"; bad=1; }
+            rm -f key.p12
+          fi
+          if [ -z "$LOGS_URL" ]; then echo "LOGS_URL missing"; bad=1; else
+            case "$LOGS_URL" in https://*) echo "LOGS_URL starts well" ;; *) echo "LOGS_URL doesn't start with https://"; bad=1 ;; esac
+            [ "$LOGS_URL" = "$(echo "$LOGS_URL" | tr -d ' \r\n')" ] || { echo "LOGS_URL has a space or line break"; bad=1; }
+            curl -sL -m 20 "$LOGS_URL" | grep -qi ready && echo "LOGS_URL ok, the relay is ready" || { echo "the relay doesn't say ready"; bad=1; }
+          fi
+          exit $bad
+  closed:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet publish windows/HeyClaude.csproj -c Release -o out
+      - shell: pwsh
+        run: windows/test/closed.ps1
