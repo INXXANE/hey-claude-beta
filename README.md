@@ -28,12 +28,12 @@ Claude's own apps need a tap or a key before you can talk. Hey Claude Beta waits
 
 ## Download
 
-| | You need | File |
+| | You need | Download |
 | --- | --- | --- |
-| **Phone** | Android 11 or newer, and the Claude app | `hey-claude.apk` |
-| **Laptop** | 64-bit Windows, and the Claude desktop app in English | `HeyClaude.exe` |
+| **Phone** | Android 11 or newer, and the Claude app | [hey-claude.apk](../../releases/download/build-47/hey-claude.apk), version 1.0.47 |
+| **Laptop** | 64-bit Windows, and the Claude desktop app in English | [HeyClaude.exe](../../releases/download/laptop-77/HeyClaude.exe), version 1.0.77 |
 
-Both files are on the [releases page](../../releases). Phone and laptop have separate releases, so look for the newest one of each. Then follow the [install guide](docs/INSTALL.md), because the phone needs a few minutes of setup.
+Then follow the [install guide](docs/INSTALL.md), because the phone needs a few minutes of setup. Older versions are on the [releases page](../../releases), where phone and laptop have separate releases.
 
 ## Quick start
 

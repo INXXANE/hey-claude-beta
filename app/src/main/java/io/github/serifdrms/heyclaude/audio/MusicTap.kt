@@ -40,6 +40,9 @@ class MusicTap(
 
     @Volatile private var session: Session? = null
 
+    /** The phone plays something over its speaker right now, which is being taken out. */
+    val playing get() = session != null
+
     /** How the sound gets from the speaker to the microphone, learned from the last music. */
     private var room: EchoCanceller? = null
 

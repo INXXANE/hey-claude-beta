@@ -1,6 +1,6 @@
 # Install Hey Claude Beta
 
-Download the files from the [releases page](../../../releases). The current versions still show the name "Hey Claude".
+The [README](../README.md#download) has the download links. The current versions still show the name "Hey Claude".
 
 - [Phone](#phone)
 - [Laptop](#laptop)
@@ -23,7 +23,7 @@ In Android's settings, search for **Digital assistant app** and choose **Claude*
 
 ### 2. Install the app
 
-1. Open the newest phone release on the phone and download `hey-claude.apk`.
+1. On the phone, download `hey-claude.apk`.
 2. Open the file. Android asks once whether your browser may install apps. Allow it.
 3. Open the app and allow everything in its **Setup** list.
 
@@ -61,7 +61,7 @@ You can go back to mobile data afterwards.
 
 ### Set it up
 
-1. Download `HeyClaude.exe` from the newest laptop release and put it in a folder where it can stay.
+1. Download `HeyClaude.exe` and put it in a folder where it can stay.
 2. Start it. The file isn't signed by a known publisher, so Windows may warn you. If you trust this project, choose **More info**, then **Run anyway**.
 3. Click **Train my voice** and say the phrase ten times.
 4. Click **Try it without speaking** to check that Claude's voice mode starts.
