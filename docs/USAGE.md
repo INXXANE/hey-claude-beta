@@ -19,10 +19,11 @@ Say "Hey Claude", then speak when you hear the chime. Claude's window can stay i
 With **Turn music and videos down while we talk**, a conversation goes like this:
 
 1. After the phrase, other sound drops to 15%. You have ten seconds for your first words.
-2. After Claude's answer, the app waits for a few seconds of silence. Then it turns Claude's microphone off and puts the volume back.
-3. To go on, say "Hey Claude" again.
+2. After Claude's answer, the volume comes back after a few seconds of silence. It goes down again when you or Claude speak.
+3. While you talk back and forth, Claude's microphone stays on for at least 15 seconds after each answer, so you can just go on speaking.
+4. When the microphone has gone off, say "Hey Claude" to go on.
 
-After you have asked something, it waits up to 45 seconds for Claude's answer. A slider sets the silence, from 2 to 30 seconds. It starts at 3.
+After you have asked something, it waits up to 45 seconds for Claude's answer. A slider sets the silence after which the volume comes back, from 2 to 30 seconds. It starts at 3. If you set more than 15 seconds, the microphone stays on that long too.
 
 The app only turns the microphone off. It never ends voice mode, which stays up to you.
 

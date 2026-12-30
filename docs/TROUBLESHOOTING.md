@@ -34,7 +34,7 @@ In version 1.0.47 that button leads to a private page. Use **Copy** and [report 
 Set the Claude desktop app to English and make sure you're signed in. A new version of Claude may also have renamed the button. In that case, please report it.
 
 **The call gets stuck when Claude's window was closed.**
-Known in version 1.0.77. Keep Claude's window open or minimized instead of closing it.
+Update to version 1.0.100 or newer, which fixes this in our tests. If it still happens, keep Claude's window open or minimized, and please report it.
 
 **Claude hears itself or stops in the middle of a sentence.**
 Use headphones, lower the volume, or [set up echo cancellation](INSTALL.md#echo-cancellation-only-for-speakers).
@@ -43,7 +43,7 @@ Use headphones, lower the volume, or [set up echo cancellation](INSTALL.md#echo-
 With echo cancellation on, Hey Claude has to keep running while you talk to Claude. If you quit it, start a new voice chat. If that doesn't help, choose your usual microphone in Windows' sound settings.
 
 **Claude's microphone stays on.**
-Known in version 1.0.77. Turn it off in Claude's window.
+During a conversation it stays on for at least 15 seconds after each answer, so that you can go on without the phrase. If it stays on much longer, update to version 1.0.100 or newer. You can always turn it off in Claude's window.
 
 **It starts by itself.**
 Move **Sensitivity** to the left, then train your voice again.

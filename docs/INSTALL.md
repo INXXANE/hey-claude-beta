@@ -1,6 +1,6 @@
 # Install Hey Claude Beta
 
-The [README](../README.md#download) has the download links. The current versions still show the name "Hey Claude".
+The [README](../README.md#download) has the download links. Phone version 1.0.47 still shows the name "Hey Claude".
 
 - [Phone](#phone)
 - [Laptop](#laptop)
