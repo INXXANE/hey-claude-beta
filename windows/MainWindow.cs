@@ -103,7 +103,7 @@ sealed class MainWindow : Form
         page.Controls.Add(Text(Cable.Credit));
 
         page.Controls.Add(_always);
-        page.Controls.Add(Text("With echo cancellation, Claude's microphone stays on during a call, but it hears only what is meant for it: up to 8 seconds after its answer, or after “Claude”. "
+        page.Controls.Add(Text("With echo cancellation, Claude's microphone stays on during a call, but it hears only what is meant for it: up to 8 seconds after its answer, or after one of the phrases. "
             + "Voices with a name above are told apart from others. If you hang up yourself, the call stays off."));
 
         Heading("Updates and logs");

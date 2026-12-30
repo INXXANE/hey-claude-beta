@@ -43,7 +43,16 @@ Use headphones, lower the volume, or [set up echo cancellation](INSTALL.md#echo-
 With echo cancellation on, Hey Claude has to keep running while you talk to Claude. If you quit it, start a new voice chat. If that doesn't help, choose your usual microphone in Windows' sound settings.
 
 **Claude's microphone stays on.**
-During a conversation it stays on for at least 15 seconds after each answer, so that you can go on without the phrase. If it stays on much longer, update to version 1.0.100 or newer. You can always turn it off in Claude's window.
+During a conversation it stays on for at least 15 seconds after each answer, so that you can go on without the phrase. If it stays on much longer, update to version 1.0.100 or newer. You can always turn it off in Claude's window. With **Keep the call going, and start it again when Claude ends it** on, it stays on during the whole call. Turn that off if you don't want this.
+
+**Claude doesn't hear me in the middle of a call.**
+With **Keep the call going, and start it again when Claude ends it** on, Claude hears you for about 8 seconds after its answer. After that, say the phrase again. If that doesn't help, switch that option off.
+
+**"Claude" alone starts too often or too rarely.**
+Use "Hey Claude" instead. "Claude" alone works best with a short pause before and after it.
+
+**The wrong person is recognised.**
+Open **Who is speaking**, then merge or delete the voices that are wrong.
 
 **It starts by itself.**
 Move **Sensitivity** to the left, then train your voice again.

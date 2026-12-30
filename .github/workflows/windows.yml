@@ -76,6 +76,9 @@ jobs:
           - name: a conversation where Windows doesn't say that Claude is recording
             sound: true
             run: windows/test/conversation.ps1 -HideMicrophone
+          - name: a call that stays open
+            sound: true
+            run: windows/test/always.ps1
           - name: the phrase over loud music
             sound: true
             run: windows/test/overmusic.ps1

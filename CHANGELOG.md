@@ -4,6 +4,13 @@
 
 Both apps have to be updated together, and the microphones compared once afterwards.
 
+- Laptop: a noise filter (GTCRN) takes out fan and room noise before Claude hears it. Always on, no switch.
+- Laptop: interrupting Claude works at a normal voice over loud speakers; the phrase is heard better over loud music; no sound of its own after the phrase.
+- Laptop: "Claude", "Yo Claude" and "Okay Claude" start voice mode; after these three, a Moonshine speech recognizer on the laptop checks the words around the name for talking to Claude rather than about it. English only; text not kept; in a call it only logs its decision.
+- Laptop: "Keep the call going, and start it again when Claude ends it" (on by default): the microphone stays on in a call, and sound only gets through when it should (8 seconds after an answer, or after a phrase); unsure sound is held back for a moment. Sound is kept in memory for a few seconds only.
+- Laptop: a call that Claude ended by itself is started again, without the start sound; not after hang-up, when it is unclear who did it, or at start, wake or update; stops after several failures; pauses while a linked phone answers.
+- Laptop: voices can be told apart: a list with names, last speaker, "Only voices that I allow may start Claude", naming, merging and deleting; "Learn new voices in the room" is off by default and shown in the status while on; unnamed voices are deleted after a day; numbers only, kept on the laptop.
+- Laptop: the app is larger by the speech recognizer and voice model.
 - Any number of devices instead of one phone and one laptop. Voice training is shared by itself.
 - Phone: starts voice mode in the chat that is open in Claude, by pressing its button; otherwise the assistant key as before.
 - Phone: when Claude ends the call by itself right after the start, it is started once more.

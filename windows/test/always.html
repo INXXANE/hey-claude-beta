@@ -1,0 +1,47 @@
+<!doctype html><title>Stand-in chat</title>
+<style>#end { position: fixed; inset: 60px 0 0 0; width: 100%; }</style>
+<button id="v" aria-label="Use voice mode">Voice</button>
+<button id="end" aria-label="End voice mode" hidden>End</button>
+<script>
+// Claude's voice mode. The first two calls Claude ends by itself, and the third one the user hangs up.
+let mic, sound, calls = 0;
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+const title = t => document.title = 'Stand-in chat ' + t;
+async function speak(seconds) {
+  sound ??= new AudioContext();
+  const tone = sound.createOscillator(), quiet = sound.createGain();
+  quiet.gain.value = 0.2;
+  tone.connect(quiet).connect(sound.destination);
+  tone.start();
+  await wait(seconds);
+  tone.stop();
+}
+function close(why) {
+  if (!mic) return;
+  mic.getTracks().forEach(t => t.stop());
+  mic = null;
+  v.setAttribute('aria-label', 'Use voice mode');
+  end.hidden = true;
+  title(why + calls);
+  speak(0.6);
+}
+end.onclick = () => close('HUNG UP ');
+v.onclick = async () => {
+  if (mic) {
+    v.setAttribute('aria-label', 'Turn on microphone');
+    return title('MUTED ' + calls);
+  }
+  mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const call = ++calls;
+  v.setAttribute('aria-label', 'Turn off microphone');
+  end.hidden = false;
+  title('ON ' + call);
+  speak(0.6);
+  if (call > 2) return;
+  await wait(4);
+  await speak(4);
+  // Longer than after which the app used to turn the microphone off.
+  await wait(32);
+  if (call == calls) close('CLOSED ');
+};
+</script>
