@@ -15,6 +15,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
@@ -115,7 +116,14 @@ class ListenerService : Service() {
     private val debuggingWatch = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) = AdbBridge.connectSoon(this@ListenerService)
     }
-    private val resume = Runnable { resumeIfPossible() }
+    private val resume = Runnable {
+        // Tells why it had to wait this long.
+        if (inConversation && ListenerState.status.value == ListenerStatus.PausedMicBusy) EventLog.add("Went on after the longest wait, sounds of kind ${playing()} still open")
+        resumeIfPossible()
+    }
+
+    /** What kinds of sound the phone plays now, or could go on playing any moment. Also silent ones of other apps. */
+    private fun playing() = audio.activePlaybackConfigurations.map { it.audioAttributes.usage }
 
     /**
      * Claude lets go of the microphone between turns too, but its sound stays open then. When both are closed the
@@ -127,7 +135,7 @@ class ListenerService : Service() {
         override fun run() {
             if (!inConversation || ListenerState.status.value != ListenerStatus.PausedMicBusy || othersRecording()) return
             val now = SystemClock.elapsedRealtime()
-            if (passing || audio.activePlaybackConfigurations.isNotEmpty()) silentSince = 0
+            if (passing || playing().any { it in CLAUDE_USAGES }) silentSince = 0
             else if (silentSince == 0L) silentSince = now
             else if (now - silentSince >= CLOSED_MS) {
                 EventLog.add("Claude has closed its sound, ${silentSince - micFreeSince} ms after its microphone")
@@ -623,6 +631,11 @@ class ListenerService : Service() {
         private const val CLAUDE_START_MS = 10_000L // normally it takes under two seconds
         private const val CHAT_BUTTON_MS = 3_000L
         private const val MIC_FREE_DELAY_MS = 4_000L
+
+        /** Claude's voice mode uses the first. The others are in case that changes. */
+        private val CLAUDE_USAGES = setOf(
+            AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_ASSISTANT, AudioAttributes.USAGE_VOICE_COMMUNICATION,
+        )
         private const val CLOSED_CHECK_MS = 100L
         private const val CLOSED_MS = 500L
         private const val OVER_MUSIC = 0.04f // as in the laptop app
