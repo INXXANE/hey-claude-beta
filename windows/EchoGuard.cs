@@ -29,7 +29,7 @@ sealed class EchoGuard : IDisposable
     public Doorman Door { get; } = new(Store.Log);
 
     /// <summary>Claude's microphone can stay on, because it only hears what this app gives it.</summary>
-    public bool AlwaysOn => _settings.AlwaysOn && _settings.CancelEcho && _settings.TakeTurns && (_routed || NoCable) && Listening;
+    public bool AlwaysOn => _settings.AlwaysOn && _settings.TakeTurns && (_settings.CancelEcho && _routed || NoCable) && Listening;
     /// <summary>The test machines have no cable. There the rules work the same, only Claude hears everything.</summary>
     static readonly bool NoCable = ClaudeApp.Testing && Environment.GetEnvironmentVariable("HEYCLAUDE_TEST_ALWAYS") == "1";
     volatile bool _routed, _listening;

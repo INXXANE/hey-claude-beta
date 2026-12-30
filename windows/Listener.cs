@@ -315,7 +315,17 @@ sealed class Listener : IDisposable
             {
                 Remember(chunk);
                 if (_starting && _music.Claude == null) _echo.Door.Keep(chunk);
-                if (_reading > 0) { Read(chunk); return; }
+                if (_reading > 0)
+                {
+                    // "Hey Claude" is often heard as a name a moment before it is heard as the phrase. Then nothing has to be read.
+                    if (_readingInCall || !_detector.Process(chunk)) { Read(chunk); return; }
+                    Store.Log(FormattableString.Invariant($"Heard the phrase after all (model {_detector.Score:F2}, voice {_detector.VoiceScore:F2})"));
+                    _reading = 0;
+                    _needsReset = true;
+                    float loudness = _readingLevel;
+                    Task.Run(() => HeardPhrase(loudness));
+                    return;
+                }
                 if (_blocker != null && !InCall || _starting || !_on || DateTime.UtcNow < _quietUntil)
                 {
                     _needsReset = true;
