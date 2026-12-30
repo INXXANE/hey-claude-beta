@@ -27,6 +27,8 @@ On Windows, use `gradlew.bat`.
 
 The released app is signed with a key that isn't in this repository. Your own build therefore can't install over it. Uninstall the released app first, which also deletes its pairing and voice training.
 
+The **Send** button on the Logs page is missing in your build, because the address for logs isn't in this repository either. If you run your own `relay/`, pass its address with `-PlogsUrl=https://…` or the environment variable `LOGS_URL`.
+
 A build for an emulator on a PC needs `-Pabi=x86_64`, because the normal build only contains ARM code.
 
 ### On an emulator
@@ -64,3 +66,7 @@ Get-Content link.txt
 ## What the tests can't show
 
 A pass means that the app worked on an emulated phone, or on a Windows machine with a stand-in for Claude. It doesn't show how the real Claude apps, real microphones and speakers, or a real Wi-Fi behave. Please say in a pull request which real devices you tried.
+
+## Releases
+
+Tests run on every change. A new version is released only when the maintainer starts the release workflow by hand.
