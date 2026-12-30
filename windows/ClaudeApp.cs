@@ -88,6 +88,40 @@ static class ClaudeApp
         }
     }
 
+    /// <summary>Whether the user is clicking or typing in Claude's window right now.</summary>
+    public static bool InUse()
+    {
+        var last = new LASTINPUT { size = 8 };
+        if (!GetLastInputInfo(ref last) || unchecked((uint)Environment.TickCount - last.time) > 300) return false;
+        return IsClaude(GetForegroundWindow()) || GetCursorPos(out POINT at) && IsClaude(WindowFromPoint(at));
+    }
+
+    public static bool Running
+    {
+        get
+        {
+            Process[] all = Process.GetProcessesByName(ProcessName);
+            foreach (Process p in all) p.Dispose();
+            return all.Length > 0;
+        }
+    }
+
+    static bool IsClaude(IntPtr window)
+    {
+        if (window == IntPtr.Zero) return false;
+        try
+        {
+            using Process p = Process.GetProcessById((int)Owner(window));
+            return p.ProcessName.Equals(ProcessName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct LASTINPUT { public uint size, time; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUT info);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT at);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT at);
+
     /// <summary>Turns Claude's microphone on again in a voice mode that is still open. Never starts a new one.</summary>
     public static Outcome ListenAgain()
     {

@@ -21,6 +21,9 @@ sealed class EchoRemover(Action<string> log)
     EchoCanceller _canceller = new();
     readonly short[] _micPart = new short[EchoCanceller.Block], _speakerPart = new short[EchoCanceller.Block];
     readonly EchoGate _gate = new();
+    readonly EchoBands _bands = new();
+    readonly short[] _bandPart = new short[EchoCanceller.Block];
+    long _banded;
     long _offset, _done, _nextLook = Look, _loudUntil = long.MinValue, _foundAt, _held, _nextReport = 160_000;
     bool _began;
     int _moves;
@@ -79,6 +82,11 @@ sealed class EchoRemover(Action<string> log)
         lock (_lock)
         {
             _speaker.Add(sound);
+            for (; _speaker.End - _banded >= EchoCanceller.Block; _banded += EchoCanceller.Block)
+            {
+                _speaker.Copy(_banded, _bandPart);
+                _bands.Played(_bandPart);
+            }
             _speakerCame.Add(sound.Length);
         }
     }
@@ -261,6 +269,16 @@ sealed class EchoRemover(Action<string> log)
         return most;
     }
 
+    /// <summary>Whether the user speaks, by the pitches that the speakers leave free. While the filter works, it hears the user better.</summary>
+    bool Voice()
+    {
+        long middle = _done + _offset - (long)_clocks.Shift(_done);
+        // Where the echo is isn't always known exactly, and it can have moved just now.
+        int around = Found && !_gate.Unsure ? Close : Far;
+        return _bands.Voice(_micPart, (middle - around) / EchoCanceller.Block, middle / EchoCanceller.Block, (middle + Math.Min(around, Far)) / EchoCanceller.Block) && (!Found || _gate.Weak);
+    }
+    const int Close = 3_200;
+
     void Restrain(short[] clean)
     {
         _gate.Unsure = _strict < Most && (_early > 0 || _rival is Rival now && now.Blocks > 12 && now.Left < now.Other);
@@ -271,6 +289,7 @@ sealed class EchoRemover(Action<string> log)
             float heard = 0;
             foreach (short x in clean) heard += x / 32768f * (x / 32768f);
             _gate.Unsure = true;
+            _gate.Voice = Voice();
             _gate.Pass(clean, heard, 0, heard, Around());
             return;
         }
@@ -285,6 +304,7 @@ sealed class EchoRemover(Action<string> log)
                 _gate.Unsure = true;
                 played = MathF.Max(played, soon);
             }
+            _gate.Voice = Voice();
             _gate.Pass(clean, _canceller.Left + _canceller.Removed, _canceller.Echo, _canceller.Left, played);
         }
         // Until it is known how the echo sounds, silence while something plays and as long after it as an echo can take.

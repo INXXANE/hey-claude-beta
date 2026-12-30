@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
-using System.Media;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -18,7 +17,6 @@ sealed class TrayApp : ApplicationContext
     readonly NotifyIcon _tray;
     readonly ToolStripMenuItem _toggle;
     readonly Icon _onIcon = DrawIcon(Color.FromArgb(46, 125, 91)), _offIcon = DrawIcon(Color.FromArgb(120, 120, 120));
-    readonly SoundPlayer _chime = new(MakeChime());
     readonly RegisteredWaitHandle _showWait;
 
     public TrayApp(bool quiet, EventWaitHandle show)
@@ -39,7 +37,6 @@ sealed class TrayApp : ApplicationContext
 
         _listener.Changed += () => Post(Refresh);
         _listener.Notice += text => Post(() => _tray.ShowBalloonTip(5000, "Hey Claude Beta", text, ToolTipIcon.Info));
-        _listener.VoiceStarted += () => { if (_settings.Chime) _chime.Play(); };
         SystemEvents.SessionSwitch += OnSession;
         SystemEvents.SessionEnded += OnEnd;
         _showWait = ThreadPool.RegisterWaitForSingleObject(show, (_, _) => Post(ShowWindow), null, -1, false);
@@ -112,25 +109,5 @@ sealed class TrayApp : ApplicationContext
             g.DrawLine(pen, 16, 22, 16, 26);
         }
         return Icon.FromHandle(bitmap.GetHicon());
-    }
-
-    /// <summary>Two short soft notes, made here so there's no sound file to ship.</summary>
-    static MemoryStream MakeChime()
-    {
-        const int rate = 22050, count = rate * 24 / 100;
-        var m = new MemoryStream();
-        var w = new BinaryWriter(m);
-        w.Write("RIFF"u8); w.Write(36 + count * 2); w.Write("WAVEfmt "u8);
-        w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
-        w.Write("data"u8); w.Write(count * 2);
-        for (int i = 0; i < count; i++)
-        {
-            int half = count / 2;
-            double t = (double)(i % half) / half;
-            double tone = Math.Sin(2 * Math.PI * (i < half ? 660 : 880) * i / rate);
-            w.Write((short)(tone * Math.Sin(Math.PI * t) * 5000));
-        }
-        m.Position = 0;
-        return m;
     }
 }

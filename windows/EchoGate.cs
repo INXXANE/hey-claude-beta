@@ -25,6 +25,9 @@ sealed class EchoGate
     /// <summary>The speakers have only just begun again, and it isn't clear yet that the filter still looks at the right place.</summary>
     public bool Unsure { get; set; }
 
+    /// <summary>A voice stands out from the echo, although all in all it may not be louder.</summary>
+    public bool Voice { get; set; }
+
     /// <summary>Whether that is only what the speakers play, by its loudness.</summary>
     bool Expected(float played)
     {
@@ -56,6 +59,9 @@ sealed class EchoGate
     /// <summary>What came through just now was the echo, because it had moved.</summary>
     public void Close() => _above = _open = 0;
 
+    /// <summary>The filter doesn't take out enough to tell the user from the rest by that.</summary>
+    public bool Weak => Unsure || Lost || _taken < Good * _rest;
+
     /// <summary>The filter takes hardly anything out.</summary>
     public bool Lost => _missed > 0.4f * _all;
 
@@ -74,7 +80,7 @@ sealed class EchoGate
         float ratio = _left / (_echo + 1e-9f);
         bool only = _echo > Faint * _left;
         bool expected = Expected(played);
-        _above = !expected && (!only || ratio > More * _usual) ? _above + 1 : 0;
+        _above = Voice || !expected && (!only || ratio > More * _usual) ? _above + 1 : 0;
         if (_above >= 2) _open = Hold;
         else if (_open > 0) _open--;
         if (only) _usual = Math.Clamp(_open > 0 ? _usual * 1.002f : _usual + 0.05f * (ratio - _usual), 0.001f, 1);

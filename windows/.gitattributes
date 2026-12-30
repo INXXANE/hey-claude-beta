@@ -1,0 +1,2 @@
+fetch.sh text eol=lf
+fetched.sha256 text eol=lf

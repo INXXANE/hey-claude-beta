@@ -10,13 +10,21 @@ sealed class Settings
 {
     public float Threshold { get; set; } = 0.25f;
     public float VoiceThreshold { get; set; } = 0.65f;
-    public bool Chime { get; set; } = true;
     /// <summary>Quiet other sound during a conversation, and turn Claude's microphone off after it.</summary>
     public bool TakeTurns { get; set; } = true;
     /// <summary>Seconds of silence after Claude's answer until its microphone goes off and other sound comes back.</summary>
     public int Silence { get; set; } = Turns.AfterClaude / 1000;
     /// <summary>Take the speakers' sound out of Claude's microphone. Needs VB-CABLE.</summary>
     public bool CancelEcho { get; set; }
+    /// <summary>
+    /// Claude's microphone stays on during a call, this app decides what Claude hears, and a call that Claude ends is
+    /// started again. Needs <see cref="CancelEcho"/>.
+    /// </summary>
+    public bool AlwaysOn { get; set; } = true;
+    /// <summary>Give new voices in the room a profile of their own.</summary>
+    public bool LearnVoices { get; set; }
+    /// <summary>Only those with a profile that allows it may start Claude.</summary>
+    public bool OnlyKnown { get; set; }
     /// <summary>Hey Claude is used on more devices, so they agree on who answers.</summary>
     public bool LinkOn { get; set; }
     public string LinkCode { get; set; } = "";

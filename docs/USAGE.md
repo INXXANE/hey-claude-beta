@@ -14,7 +14,7 @@ To pause it yourself, tap **Pause for 30 min** in the notification.
 
 ## On the laptop
 
-Say "Hey Claude", then speak when you hear the chime. Claude's window can stay in the background.
+Say "Hey Claude", then speak a moment later. Claude's window can stay in the background.
 
 With **Turn music and videos down while we talk**, a conversation goes like this:
 
@@ -36,7 +36,6 @@ The app only turns the microphone off. It never ends voice mode, which stays up 
 | Say it in one breath | Phone | Passes your whole sentence on to Claude |
 | Test in 5 s | Phone | Opens Claude without the phrase, to check the connection |
 | Try it without speaking | Laptop | Starts voice mode without the phrase |
-| Play a chime when Claude is ready | Laptop | Tells you when to speak |
 | Turn music and videos down while we talk | Laptop | Explained above |
 | Keep Claude from hearing itself | Laptop | Echo cancellation for speakers |
 | Start with Windows | Laptop | Starts the app when you sign in |

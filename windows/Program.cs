@@ -14,7 +14,7 @@ static class Program
         if (args.Length == 3 && args[0] == "--test-detection") return TestDetection(args[1], args[2]);
         if (args.Length == 2 && args[0] == "--test-link")
         {
-            string? wrong = LinkTest.Run() ?? TurnsTest.Run() ?? TurnsTest.Speech(@"windows\test") ?? EchoTest.Run();
+            string? wrong = LinkTest.Run() ?? CallTest.Run() ?? Address.Test() ?? TurnsTest.Run() ?? TurnsTest.Speech(@"windows\test") ?? NoiseTest.Run(@"windows\test") ?? InterruptTest.Run(@"windows\test") ?? EchoTest.Run();
             File.WriteAllText(args[1], wrong ?? "the link works");
             return wrong == null ? 0 : 1;
         }

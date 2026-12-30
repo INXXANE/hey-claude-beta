@@ -25,6 +25,15 @@ sealed class EchoGuard : IDisposable
     volatile bool _stop;
     long _until;
 
+    /// <summary>Decides what Claude hears while its microphone is always on.</summary>
+    public Doorman Door { get; } = new(Store.Log);
+
+    /// <summary>Claude's microphone can stay on, because it only hears what this app gives it.</summary>
+    public bool AlwaysOn => _settings.AlwaysOn && _settings.CancelEcho && _settings.TakeTurns && _routed && Listening;
+    volatile bool _routed, _listening;
+    /// <summary>This app is on. Otherwise nobody would tell the door who speaks.</summary>
+    public bool Listening { get => _listening; set => _listening = value; }
+
     public EchoGuard(Settings settings, MusicTap music)
     {
         _settings = settings;
@@ -76,7 +85,7 @@ sealed class EchoGuard : IDisposable
                         {
                             _ours = true;
                             Route(null);
-                            routed = false;
+                            _routed = routed = false;
                         }
                     }
                     if (_ours && Needed())
@@ -92,7 +101,7 @@ sealed class EchoGuard : IDisposable
                     using var devices = new MMDeviceEnumerator();
                     using MMDevice? cable = Cable.Find(devices, DataFlow.Capture);
                     if (cable == null) { Thread.Sleep(3_000); continue; }
-                    routed = Route(cable.ID);
+                    _routed = routed = Route(cable.ID);
                     if (!routed) { Thread.Sleep(2_000); continue; }
                 }
                 if (Needed()) Clean();
@@ -176,13 +185,20 @@ sealed class EchoGuard : IDisposable
         // Again, because an update of Claude can be a new app to Windows.
         if (_settings.CancelEcho && Cable.Id is string id) Route(id);
         using var output = new CableOutput(cable);
+        using var noise = new NoiseFilter();
+        // What this laptop plays is out already. The rest of the noise is taken out only for Claude, not for finding the phrase.
+        void Give(short[] sound)
+        {
+            short[] clean = noise.Clean(sound);
+            output.Write(AlwaysOn ? Door.Pass(clean, Environment.TickCount64) : clean);
+        }
         if (_music.Running && devices.HasDefaultAudioEndpoint(DataFlow.Capture, Role.Console))
         {
             using MMDevice usual = devices.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Console);
             if (usual.ID == microphone.ID)
             {
                 Store.Log($"Claude gets the cleaned {microphone.FriendlyName}");
-                _music.Claude = output.Write;
+                _music.Claude = Give;
                 try
                 {
                     bool before = _settings.CancelEcho;
@@ -197,7 +213,7 @@ sealed class EchoGuard : IDisposable
             }
         }
         // This app isn't listening itself.
-        using var input = new EchoInput(microphone, speakers, remover, output.Write);
+        using var input = new EchoInput(microphone, speakers, remover, Give);
         Store.Log($"Cleaning {microphone.FriendlyName}, played by {speakers?.FriendlyName ?? "nothing"}");
         long nextLook = Environment.TickCount64 + 3_000;
         bool same = _settings.CancelEcho;

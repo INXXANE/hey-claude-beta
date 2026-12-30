@@ -35,6 +35,22 @@ NAudio (https://github.com/naudio/NAudio), in the laptop app
 Silero VAD (https://github.com/snakers4/silero-vad), in the laptop app
   Copyright (c) 2020-present Silero Team. MIT License.
 
+GTCRN (https://github.com/Xiaobin-Rong/gtcrn), in the laptop app
+  windows/models/gtcrn.onnx
+  Copyright (c) 2024 Rong Xiaobin. MIT License.
+
+CAM++ from 3D-Speaker (https://github.com/modelscope/3D-Speaker), in the laptop app
+  Tells voices apart. Downloaded by windows/fetch.sh when the app is built.
+  Copyright 3D-Speaker authors (Alibaba). Licensed under the Apache License, Version 2.0.
+
+Moonshine (https://github.com/moonshine-ai/moonshine), in the laptop app
+  Reads the words around "Claude". Downloaded by windows/fetch.sh when the app is built.
+  Copyright (c) 2024 Useful Sensors. MIT License (English models).
+
+"Claude" and "Yo Claude" in the laptop app: windows/models/claude_names.onnx
+  Trained for this app with synthetic speech from Piper (https://github.com/rhasspy/piper, voice
+  trained on LibriTTS-R, CC BY 4.0), and as other speech FLEURS by Google (CC BY 4.0).
+
 ONNX Runtime (https://github.com/microsoft/onnxruntime)
   Copyright Microsoft Corporation. Licensed under the MIT License.
 

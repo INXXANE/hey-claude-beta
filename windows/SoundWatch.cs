@@ -35,6 +35,89 @@ sealed class SoundWatch : IDisposable
     /// <summary>Until then Claude's sound is the one for the button that the user has pressed.</summary>
     long _calm;
 
+    /// <summary>Claude has begun to speak, or stopped.</summary>
+    public event Action<bool>? ClaudeSpeaks;
+    bool _speaking;
+
+    void Tell(long now, bool speaks)
+    {
+        _echo.Door.ClaudeSpeaks(now, speaks);
+        if (speaks != _speaking) ClaudeSpeaks?.Invoke(_speaking = speaks);
+    }
+
+    readonly CallKeeper _keeper = new();
+    readonly object _keeping = new();
+    /// <summary>
+    /// The call is open and Claude's microphone is on, but nobody talks to Claude, so it gets silence. Other sound may play.
+    /// </summary>
+    bool _idle;
+    /// <summary>How voice mode looked last, while nobody talks to Claude.</summary>
+    ClaudeApp.Voice _seen;
+    long _nextSeen;
+
+    /// <summary>Somebody has started a call with the phrase. From now on it is started again if Claude ends it.</summary>
+    public void Keep() { lock (_keeping) _keeper.Phrase(Environment.TickCount64); }
+
+    /// <summary>No call starts by itself any more until the phrase is said again.</summary>
+    public void DontKeep() { lock (_keeping) _keeper.Stop(); }
+
+    /// <summary>On every round, so that it is known who has ended a call.</summary>
+    void WatchUser() { lock (_keeping) if (_keeper.Armed) _keeper.Watch(Environment.TickCount64, ClaudeApp.InUse()); }
+
+    /// <summary>Voice mode has closed. True if it is open again.</summary>
+    bool Reopen()
+    {
+        int? wait;
+        string why;
+        lock (_keeping) wait = _keeper.Ended(Environment.TickCount64, ClaudeApp.Running, out why);
+        while (wait is int ms && !_stop)
+        {
+            Store.Log($"The call is started again: {why}{(ms > 0 ? $", in {ms / 1000} s" : "")}");
+            // What is said meanwhile waits for Claude.
+            _echo.Door.Phrase(Environment.TickCount64, true, again: true);
+            for (long until = Environment.TickCount64 + ms; Environment.TickCount64 < until && !_stop && Volatile.Read(ref _next) == null;) Thread.Sleep(50);
+            bool armed;
+            lock (_keeping) armed = _keeper.Armed;
+            // The user has said the phrase meanwhile, or doesn't want it any more. Another app may be in a call by now.
+            if (_stop || !armed || !_echo.AlwaysOn || Volatile.Read(ref _next) != null || MicrophoneUse.Blocker(calls: true) != null) { why = "something else came first"; break; }
+            _echo.Need();
+            ClaudeApp.Outcome result;
+            using (new Hush(1_200)) result = ClaudeApp.StartVoice();
+            Store.Log("Result: " + result);
+            if (result is ClaudeApp.Outcome.Started or ClaudeApp.Outcome.AlreadyOn)
+            {
+                lock (_keeping) _keeper.Started(Environment.TickCount64);
+                _echo.Door.Connected(Environment.TickCount64);
+                (_idle, _seen) = (true, ClaudeApp.Voice.On);
+                return true;
+            }
+            lock (_keeping) wait = _keeper.Failed(out why);
+        }
+        Store.Log("The call isn't started again: " + why);
+        if (Volatile.Read(ref _next) == null) _echo.Door.Ended();
+        _idle = false;
+        return false;
+    }
+
+    /// <summary>While nobody talks to Claude, whether the call is still open.</summary>
+    void LookAfterIdle(long now)
+    {
+        if (!_echo.AlwaysOn) { _idle = false; return; }
+        if (now < _nextSeen) return;
+        _nextSeen = now + 700;
+        _echo.Need();
+        ClaudeApp.Voice before = _seen;
+        _seen = ClaudeApp.VoiceNow();
+        if (_seen != before) return;
+        if (_seen == ClaudeApp.Voice.Muted)
+        {
+            Store.Log("Claude's microphone was turned off by hand");
+            _idle = false;
+            _echo.Door.Ended();
+        }
+        else if (_seen == ClaudeApp.Voice.Closed && !Reopen()) _calm = Environment.TickCount64 + 3_000;
+    }
+
     readonly EchoGuard _echo;
     readonly MusicTap _music;
 
@@ -89,6 +172,12 @@ sealed class SoundWatch : IDisposable
             {
                 Thread.Sleep(50);
                 long now = Environment.TickCount64;
+                WatchUser();
+                if (_idle && _next == null)
+                {
+                    LookAfterIdle(now);
+                    now = Environment.TickCount64;
+                }
                 void Converse(Conversation talk, bool byItself)
                 {
                     user?.Dispose();
@@ -97,7 +186,7 @@ sealed class SoundWatch : IDisposable
                     quiet = !Talk(sound, talk, byItself);
                     spoke = Environment.TickCount64;
                     // Otherwise nobody would notice that the user speaks, if voice mode opened after all.
-                    muted = talk.Open == true;
+                    muted = talk.Open == true && !_idle;
                     claude.Clear();
                     // What Claude said before that has nothing to do with the sound it makes now, for example for hanging up.
                     began = 0;
@@ -148,7 +237,7 @@ sealed class SoundWatch : IDisposable
                         if (seenOn >= 2) muted = false;
                     }
                     if (!muted) seenOn = 0;
-                    if (listens && !muted)
+                    if (listens && !muted && !_idle)
                     {
                         micSeen = now;
                         _mutedHere = false;
@@ -183,6 +272,7 @@ sealed class SoundWatch : IDisposable
                 // A short sound isn't speech, only a notification.
                 claude.Enqueue(sound.Claude() > Turns.ClaudeSpeaks);
                 while (claude.Count > 10) claude.Dequeue();
+                if (_idle) Tell(now, claude.Count(x => x) >= 5);
                 bool speaks = claude.Count(x => x) >= 5, userSpeaks = !speaks && user?.Speaking(now) == true;
                 if (!claude.Contains(true)) began = 0;
                 if (speaks && !quiet)
@@ -213,6 +303,14 @@ sealed class SoundWatch : IDisposable
                         sound.Lower();
                         quiet = true;
                     }
+                    if (speaks && _idle)
+                    {
+                        // The microphone is on, so the user can simply answer.
+                        var goesOn = new Conversation(0);
+                        goesOn.Started();
+                        Converse(goesOn, true);
+                        continue;
+                    }
                     if (!speaks || !_mutedHere) continue;
                     // So that the user can simply answer.
                     _mutedHere = false;
@@ -239,14 +337,16 @@ sealed class SoundWatch : IDisposable
     /// <param name="byItself">Claude began it, not the user.</param>
     bool Talk(OtherSound sound, Conversation talk, bool byItself)
     {
-        _mutedHere = _byHand = false;
+        _mutedHere = _byHand = _idle = false;
         sound.Lower();
         while (talk.Open == null && !_stop) Thread.Sleep(50);
         if (talk.Open != true)
         {
+            _echo.Door.Ended();
             sound.Restore();
             return true;
         }
+        _echo.Door.Connected(Environment.TickCount64);
         if (talk.Phrase > 0) _phrase = talk.Phrase;
         using var user = new Speech(_music, _phrase, 15);
         var turns = new Turns(Environment.TickCount64, byItself);
@@ -259,6 +359,8 @@ sealed class SoundWatch : IDisposable
         {
             Thread.Sleep(50);
             long now = Environment.TickCount64;
+            WatchUser();
+            bool always = _echo.AlwaysOn;
             // The phrase again, in the middle of it: that only goes on.
             if (Interlocked.Exchange(ref _next, null) != null) turns = new Turns(now);
             if (now >= nextLook)
@@ -284,6 +386,7 @@ sealed class SoundWatch : IDisposable
             }
             float claude = sound.Claude();
             loud.Enqueue(claude > Turns.ClaudeSpeaks);
+            if (always) Tell(now, loud.TakeLast(6).Any(x => x));
             while (loud.Count > 40) loud.Dequeue();
             // The buttons say at once that the user has hung up or turned the microphone off. Twice the same, because they can change for a moment.
             if (now >= nextButton)
@@ -294,6 +397,13 @@ sealed class SoundWatch : IDisposable
                 if (seen == ClaudeApp.Voice.On) wasOn = true;
                 if (wasOn && seen == before && seen != ClaudeApp.Voice.On && seen != ClaudeApp.Voice.Unknown)
                 {
+                    if (always && seen == ClaudeApp.Voice.Closed)
+                    {
+                        // The sound comes back either way, because nobody is talking right now.
+                        sound.Restore();
+                        if (Reopen()) return true;
+                    }
+                    else _echo.Door.Ended();
                     _byHand = true;
                     _calm = now + 3_000;
                     // With its microphone off, Claude can go on speaking. What it plays for the button is short.
@@ -309,7 +419,7 @@ sealed class SoundWatch : IDisposable
                 Store.Log(FormattableString.Invariant($"user {user.Describe()}, Claude {claude:F4}"));
             }
             turns.Silence = Pause; // the user can move the slider meanwhile
-            if (!turns.Over(now, user.Speaking(now), claude))
+            if (!turns.Over(now, user.Speaking(now) && (!always || _echo.Door.Accepts), claude))
             {
                 if (turns.Calm(now) == back) continue;
                 back = !back;
@@ -322,6 +432,12 @@ sealed class SoundWatch : IDisposable
             string why = $"{turns.Describe(now)}, user {user.Describe()}";
             // Together with the microphone, which takes a second to turn off.
             sound.Restore();
+            if (always && !turns.Alone && ClaudeApp.VoiceNow() is ClaudeApp.Voice.On or ClaudeApp.Voice.Unknown)
+            {
+                (_idle, _seen, _nextSeen) = (true, ClaudeApp.Voice.On, 0);
+                Store.Log($"Conversation over: {why}; the microphone stays on, and Claude hears nothing");
+                return true;
+            }
             bool off;
             // Short, because Claude may say something right after that.
             using (new Hush(400)) off = ClaudeApp.StopListening();
@@ -337,5 +453,7 @@ sealed class SoundWatch : IDisposable
     {
         _stop = true;
         _thread.Join(3_000);
+        // Without this app Claude gets the real microphone, and would hear everything.
+        if (_echo.AlwaysOn && ClaudeApp.VoiceNow() == ClaudeApp.Voice.On) ClaudeApp.StopListening();
     }
 }

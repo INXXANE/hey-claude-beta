@@ -148,6 +148,10 @@ sealed class Detector : IDisposable
     readonly Model _phrase = new("hey_claude.onnx", "3b37e6def0e31c302520da8434c5720c7da6409874dfe721edf0acd0b0125f7f");
     readonly int _frames;
     int _streak;
+    /// <summary>For "Claude" after a pause, and with "Hey", "Yo" or "Okay" before it. Made with computer voices.</summary>
+    readonly Model _names = new("claude_names.onnx", "18cdcc2d6f1d3e018a0f0bf506ebf0b77c9a0c110c551dc556d845af8cfeb2f8");
+    int _nameStreak, _greetStreak;
+    const int NameFrames = 16;
 
     public FeatureExtractor Features { get; } = new();
     public VoiceMatcher? Voice { get; set; }
@@ -155,13 +159,21 @@ sealed class Detector : IDisposable
     public float Score { get; private set; }
     public float VoiceScore { get; private set; }
 
+    /// <summary>"Claude" alone has to be heard more clearly, because it is short and like other words.</summary>
+    public const float NameThreshold = 0.5f, GreetThreshold = 0.9f;
+    public float NameScore { get; private set; }
+    public float GreetScore { get; private set; }
+    /// <summary>In the last piece somebody said "Claude", alone or with a greeting.</summary>
+    public bool Name { get; private set; }
+
     public Detector() => _frames = _phrase.InputShape[1];
 
     public void Reset()
     {
         Features.Reset();
-        _streak = 0;
-        Score = VoiceScore = 0;
+        _streak = _nameStreak = _greetStreak = 0;
+        Score = VoiceScore = NameScore = GreetScore = 0;
+        Name = false;
     }
 
     public bool Process(short[] chunk)
@@ -170,6 +182,13 @@ sealed class Detector : IDisposable
         float[]? window = Features.Latest(_frames);
         Score = window == null ? 0 : _phrase.Run(window, 1, _frames, FeatureExtractor.Size)[0];
         _streak = Score >= Threshold ? _streak + 1 : 0;
+
+        float[]? last = Features.Latest(NameFrames);
+        float[] names = last == null ? new float[2] : _names.Run(last, 1, NameFrames, FeatureExtractor.Size);
+        (NameScore, GreetScore) = (names[0], names[1]);
+        _nameStreak = NameScore + GreetScore >= NameThreshold ? _nameStreak + 1 : 0;
+        _greetStreak = GreetScore >= GreetThreshold ? _greetStreak + 1 : 0;
+        Name = _nameStreak >= Patience || _greetStreak >= Patience;
 
         float[]? voice = Voice == null ? null : Features.Latest(VoiceMatcher.Frames);
         VoiceScore = voice == null ? 0 : Voice!.Score(voice);
@@ -183,6 +202,7 @@ sealed class Detector : IDisposable
     public void Dispose()
     {
         _phrase.Dispose();
+        _names.Dispose();
         Features.Dispose();
     }
 }

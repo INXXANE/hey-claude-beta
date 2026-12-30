@@ -137,18 +137,19 @@ static class MicrophoneUse
     static readonly string[] CallApps = { "zoom", "teams", "webex", "skype", "discord", "slack", "whatsapp", "telegram", "signal" };
 
     /// <summary>"Claude" while its voice mode runs, the name of a calling app in a call, or null.</summary>
-    public static string? Blocker()
+    /// <param name="calls">Only the calling apps.</param>
+    public static string? Blocker(bool calls = false)
     {
         try
         {
             using RegistryKey? root = Registry.CurrentUser.OpenSubKey(Root);
             if (root == null) return null;
             foreach (string name in root.GetSubKeyNames().Where(n => n != "NonPackaged"))
-                if (Check(root, name, name) is string app) return app;
+                if (Check(root, name, name) is string app && !(calls && app == "Claude")) return app;
             using RegistryKey? desktop = root.OpenSubKey("NonPackaged");
             if (desktop == null) return null;
             foreach (string name in desktop.GetSubKeyNames())
-                if (Check(desktop, name, Path.GetFileNameWithoutExtension(name.Replace('#', '\\'))) is string app) return app;
+                if (Check(desktop, name, Path.GetFileNameWithoutExtension(name.Replace('#', '\\'))) is string app && !(calls && app == "Claude")) return app;
         }
         catch (Exception e) { Store.Log("Microphone use: " + e.Message); }
         return null;

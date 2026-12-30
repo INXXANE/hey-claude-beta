@@ -26,6 +26,8 @@
     <EmbeddedResource Include="..\app\src\main\assets\models\*" LogicalName="%(Filename)%(Extension)" />
     <!-- Fetched by the build from VB-Audio, who allow passing it on -->
     <EmbeddedResource Include="driver\vbcable.zip" LogicalName="vbcable.zip" Condition="Exists('driver\vbcable.zip')" />
+    <!-- By fetch.sh -->
+    <EmbeddedResource Include="fetched\*" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="models\*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

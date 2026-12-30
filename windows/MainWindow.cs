@@ -21,7 +21,6 @@ sealed class MainWindow : Form
     readonly TrackBar _silence = new() { Minimum = 2, Maximum = 30, TickFrequency = 2, SmallChange = 1, LargeChange = 5, Dock = DockStyle.Fill, AccessibleName = "Seconds of silence" };
     readonly Label _silenceText = Text("");
     readonly CheckBox _startup = new() { AutoSize = true, Text = "Start with Windows" };
-    readonly CheckBox _chime = new() { AutoSize = true, Text = "Play a chime when Claude is ready" };
     readonly CheckBox _turns = new() { AutoSize = true, Text = "Turn music and videos down while we talk" };
     readonly CheckBox _link = new() { AutoSize = true, Text = "I use Hey Claude on more devices" };
     readonly Label _linkCode = new() { AutoSize = true, Font = new Font("Segoe UI Semibold", 16f), Margin = new Padding(3, 4, 3, 0) };
@@ -35,6 +34,12 @@ sealed class MainWindow : Form
 
     // Both ways of hearing the phrase move together, from strict to eager.
     const float Strict = 0.7f, Eager = 0.1f, VoiceStrict = 0.8f, VoiceEager = 0.55f;
+
+    readonly CheckBox _always = new() { AutoSize = true, Text = "Keep the call going, and start it again when Claude ends it" };
+    readonly CheckBox _learn = new() { AutoSize = true, Text = "Learn new voices in the room" };
+    readonly CheckBox _only = new() { AutoSize = true, Text = "Only voices that I allow may start Claude" };
+    readonly TableLayoutPanel _people = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 4, Margin = new Padding(0, 4, 0, 0) };
+    string _shown = "?";
 
     static new Label Text(string text) => new() { AutoSize = true, MaximumSize = new Size(400, 0), Text = text, Margin = new Padding(3, 3, 3, 6) };
     static Button MakeButton() => new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8, 3, 8, 3) };
@@ -64,6 +69,13 @@ sealed class MainWindow : Form
         page.Controls.Add(Row(_train, _forget));
         page.Controls.Add(Text("Paired devices share their training by themselves. Deleting it deletes it on all of them."));
 
+        Heading("Who is speaking");
+        page.Controls.Add(_learn);
+        page.Controls.Add(Text("While this is on, every voice near the laptop gets a profile here, all the time and not only in calls. Only numbers are kept, on this laptop. "
+            + "A profile without a name is deleted after a day. Give one a name only if that person is okay with it."));
+        page.Controls.Add(_people);
+        page.Controls.Add(_only);
+
         Heading("Sensitivity");
         page.Controls.Add(Text("Further right reacts more easily. Turn it down if it starts by itself."));
         page.Controls.Add(_sensitivity);
@@ -79,7 +91,6 @@ sealed class MainWindow : Form
 
         Heading("Options");
         page.Controls.Add(_startup);
-        page.Controls.Add(_chime);
         page.Controls.Add(_turns);
         page.Controls.Add(_silenceText);
         page.Controls.Add(_silence);
@@ -90,6 +101,10 @@ sealed class MainWindow : Form
         page.Controls.Add(_echoText);
         page.Controls.Add(Row(_echoSetup));
         page.Controls.Add(Text(Cable.Credit));
+
+        page.Controls.Add(_always);
+        page.Controls.Add(Text("With echo cancellation, Claude's microphone stays on during a call, but it hears only what is meant for it: up to 8 seconds after its answer, or after “Claude”. "
+            + "Voices with a name above are told apart from others. If you hang up yourself, the call stays off."));
 
         Heading("Updates and logs");
         page.Controls.Add(_updateText);
@@ -148,10 +163,14 @@ sealed class MainWindow : Form
             _listener.ApplySettings();
             _settings.Save();
         };
+        _always.Checked = _settings.AlwaysOn;
+        _always.CheckedChanged += (_, _) => { _settings.AlwaysOn = _always.Checked; _settings.Save(); };
+        _learn.Checked = _settings.LearnVoices;
+        _learn.CheckedChanged += (_, _) => { _settings.LearnVoices = _learn.Checked; _settings.Save(); _listener.ApplySettings(); RefreshState(); };
+        _only.Checked = _settings.OnlyKnown;
+        _only.CheckedChanged += (_, _) => { _settings.OnlyKnown = _only.Checked; _settings.Save(); };
         _startup.Checked = Store.StartsWithWindows;
         _startup.CheckedChanged += (_, _) => Store.StartsWithWindows = _startup.Checked;
-        _chime.Checked = _settings.Chime;
-        _chime.CheckedChanged += (_, _) => { _settings.Chime = _chime.Checked; _settings.Save(); };
         _turns.Checked = _settings.TakeTurns;
         _turns.CheckedChanged += (_, _) => { _settings.TakeTurns = _turns.Checked; _settings.Save(); };
         void ShowSilence() => _silenceText.Text = $"Claude's microphone stays on for {_settings.Silence} seconds of silence after Claude's answer. As long as it's on, other sound stays at 15%. Say “Hey Claude” to go on after that.";
@@ -287,11 +306,48 @@ sealed class MainWindow : Form
         return row;
     }
 
+    /// <summary>One line for every voice. Rebuilt only when something has changed, so that typing isn't interrupted.</summary>
+    void ShowPeople()
+    {
+        var all = _listener.People.All;
+        string now = string.Join("|", all.Select(p => $"{p.Id} {p.Name} {p.Allowed}"));
+        _only.Visible = all.Any(p => p.Name != "");
+        if (now == _shown || _people.ContainsFocus && _people.Controls.OfType<TextBox>().Any(b => b.Focused)) return;
+        _shown = now;
+        _people.SuspendLayout();
+        foreach (Control old in _people.Controls.Cast<Control>().ToArray()) old.Dispose();
+        _people.Controls.Clear();
+        foreach (Person p in all)
+        {
+            var name = new TextBox { Width = 120, Text = p.Name, PlaceholderText = p.Label };
+            void Rename() { if (name.Text.Trim() != p.Name) _listener.People.Change(p.Id, x => x.Name = name.Text.Trim()); }
+            name.Leave += (_, _) => Rename();
+            name.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _level.Focus(); Rename(); RefreshState(); } };
+            var allowed = new CheckBox { AutoSize = true, Text = "Allowed", Checked = p.Allowed };
+            allowed.CheckedChanged += (_, _) => _listener.People.Change(p.Id, x => x.Allowed = allowed.Checked);
+            var same = MakeButton();
+            same.Text = "Same as…";
+            same.Visible = all.Count > 1;
+            same.Click += (_, _) =>
+            {
+                var menu = new ContextMenuStrip();
+                foreach (Person other in all.Where(o => o.Id != p.Id)) menu.Items.Add(other.Label, null, (_, _) => _listener.People.Merge(other.Id, p.Id));
+                menu.Show(same, 0, same.Height);
+            };
+            var forget = MakeButton();
+            forget.Text = "Delete";
+            forget.Click += (_, _) => _listener.People.Forget(p.Id);
+            _people.Controls.AddRange(new Control[] { name, allowed, same, forget });
+        }
+        _people.ResumeLayout();
+    }
+
     public void RefreshState()
     {
+        ShowPeople();
         _status.Text = _listener.Status;
         _hint.Text = _listener.On
-            ? "Closing this window keeps it running. You'll find it near the clock."
+            ? (_listener.LastVoice == "" ? "" : $"Last “Hey Claude” by {_listener.LastVoice}. ") + "Closing this window keeps it running. You'll find it near the clock."
             : "Nothing is being listened to.";
         _toggle.Text = _listener.On ? "Turn off" : "Turn on";
         bool training = _listener.Training;

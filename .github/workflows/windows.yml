@@ -34,6 +34,9 @@ jobs:
           $signed = Get-AuthenticodeSignature driver-check/VBCABLE_Setup_x64.exe
           "$($signed.Status): $($signed.SignerCertificate.Subject)"
           if ($signed.Status -ne 'Valid') { exit 1 }
+      - name: Models that are too big for the repository
+        shell: bash
+        run: windows/fetch.sh
       - name: Build
         shell: bash
         run: dotnet publish windows/HeyClaude.csproj -c Release -o out -p:Version=1.0.$((GITHUB_RUN_NUMBER + OFFSET))
@@ -89,6 +92,7 @@ jobs:
             run: windows/test/closed.ps1
           - name: the window and updating
             run: |
+              bash windows/fetch.sh
               dotnet publish windows/HeyClaude.csproj -c Release -o newer -p:Version=1.0.60000
               windows/test/window.ps1 newer/HeyClaude.exe
     name: Test ${{ matrix.name }}
