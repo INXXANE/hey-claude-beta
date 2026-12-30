@@ -127,12 +127,10 @@ static class ClaudeApp
         {
             if (!inFront)
             {
-                bool late = Testing && Environment.GetEnvironmentVariable("HEYCLAUDE_TEST_LATE") == "1";
-                if (!late) MakeTransparent(window);
+                MakeTransparent(window);
                 // A closed window is only hidden. If it's shown from outside, Claude still takes it for hidden and
                 // draws nothing, so it looks stuck and no button works. Only Claude itself can open it properly.
                 if (!launched && !IsWindowVisible(window) && !IsIconic(window)) OpenByItself(window);
-                if (late) MakeTransparent(window);
                 if (wasAway) ShowWindow(window, SW_SHOWNOACTIVATE);
                 Raise(window);
             }
