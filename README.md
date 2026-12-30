@@ -1,6 +1,6 @@
 # Hey Claude Beta
 
-**Say "Hey Claude" and Claude starts listening in voice mode, on an Android phone and on a Windows laptop.**
+**Say "Hey Claude" and Claude starts listening in voice mode, on an Android phone and Windows.**
 
 Claude's own apps need a tap or a key before you can talk. Hey Claude Beta waits for the phrase instead, so you can start a conversation from across the room.
 
