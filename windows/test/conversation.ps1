@@ -141,6 +141,9 @@ Start-Sleep 5
 Get-Content volumes.txt
 Check (-not (Select-String -Path volumes.txt -Pattern 'msedge=.*muted' -Quiet)) 'Claude is not left muted'
 Check (Select-String -Path "$env:LOCALAPPDATA\HeyClaude\log.txt" -Pattern 'muted for the button: ([1-9]) of \1 back' -Quiet) 'Claude makes no sound when the app presses its button'
+# Claude may answer right after that. The first time a new call is started, where it says nothing yet.
+$muted = @(Select-String -Path "$env:LOCALAPPDATA\HeyClaude\log.txt" -Pattern 'back after (\d+) ms' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Select-Object -Skip 1)
+Check ($muted.Count -gt 0 -and ($muted | Measure-Object -Maximum).Maximum -lt 2200) "and only briefly, so that Claude's first words are heard ($($muted -join ', ') ms)"
 Check (-not (Select-String -Path "$env:LOCALAPPDATA\HeyClaude\log.txt" -Pattern 'Turned down:.*HeyClaude' -Quiet)) 'its own chime keeps its volume'
 Get-Content "$env:LOCALAPPDATA\HeyClaude\log.txt" | Select-Object -Last 160
 Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue

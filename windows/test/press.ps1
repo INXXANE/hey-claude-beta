@@ -14,6 +14,13 @@ $env:HEYCLAUDE_TEST_PROCESS = 'msedge'
 $env:HEYCLAUDE_TEST_TITLE = 'Stand-in chat'
 $page = 'file:///' + (Resolve-Path windows/test/press.html).Path.Replace('\', '/')
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+# -Wait would also wait for what the app opens.
+function Press($app, $report) {
+  $run = Start-Process $app -ArgumentList '--test-press', $report -PassThru
+  $null = $run.Handle
+  if (-not $run.WaitForExit(60000)) { Write-Host 'still running'; $run.Kill(); $run.WaitForExit() }
+  $run
+}
 $failed = $false
 # Claude also has see-through windows on top of everything, with the same title and no buttons.
 $overlay = @'
@@ -60,7 +67,7 @@ foreach ($start in 'minimised', 'behind', 'overlay') {
     }
   }
   $before = [W]::GetForegroundWindow()
-  $run = Start-Process out/HeyClaude.exe -ArgumentList '--test-press', "press-$start.txt" -Wait -PassThru
+  $run = Press out/HeyClaude.exe "press-$start.txt"
   $after = [W]::GetForegroundWindow()
   "$start : result=$(Get-Content press-$start.txt) title='$([W]::Title($h))' front before='$([W]::Title($before))' after='$([W]::Title($after))' minimised=$([W]::IsIconic($h)) layered=$(([W]::GetWindowLong($h, -20) -band 0x80000) -ne 0)"
   if ($run.ExitCode -ne 0 -or [W]::Title($h) -notlike '*ON*' -or $after -eq $h -or $before -ne $after -or [W]::IsIconic($h) -ne ($start -eq 'minimised')) { $failed = $true }
@@ -82,7 +89,7 @@ foreach ($case in 'drawn minimised', 'drawn covered', 'opened minimised') {
     $title = [W]::Title($h)
     $before = [W]::GetForegroundWindow()
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $run = Start-Process $app -ArgumentList '--test-press', 'press-case.txt' -Wait -PassThru
+    $run = Press $app 'press-case.txt'
     $after = [W]::GetForegroundWindow()
     "$case, $app : result=$(Get-Content press-case.txt) after $([Math]::Round($clock.Elapsed.TotalSeconds, 1)) s, title before='$title' after='$([W]::Title($h))' focus kept=$($before -eq $after) in front=$($after -eq $h) minimised=$([W]::IsIconic($h)) styles=$('{0:X}' -f [W]::GetWindowLong($h, -20))"
     if ($app -ne 'old.exe') {
@@ -101,10 +108,7 @@ New-Item -Force "$key\shell\open\command" | Out-Null
 Set-ItemProperty $key '(default)' 'URL:claude'
 Set-ItemProperty $key 'URL Protocol' ''
 Set-ItemProperty "$key\shell\open\command" '(default)' "`"$edge`" --app=$page#closed --user-data-dir=$env:TEMP\edge-closed --no-first-run --window-size=900,700"
-$run = Start-Process out/HeyClaude.exe -ArgumentList '--test-press', 'press-closed.txt' -PassThru
-$null = $run.Handle
-# -Wait would also wait for the stand-in that it opens.
-if (-not $run.WaitForExit(90000)) { 'still running'; $run.Kill() }
+$run = Press out/HeyClaude.exe 'press-closed.txt'
 $title = (Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*Stand-in chat*' } | Select-Object -First 1).MainWindowTitle
 "closed : result=$(Get-Content press-closed.txt) title='$title'"
 if ($run.ExitCode -ne 0 -or $title -notlike '*ON*') { $failed = $true }

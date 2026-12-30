@@ -149,6 +149,7 @@ static class ClaudeApp
             string name = NameOf(button); // one of a few fixed names, or it wouldn't have been found
             if (!Press(button)) return Outcome.NoButton;
             long pressed = clock.ElapsedMilliseconds;
+            if (!turnOn || ResumeName.IsMatch(name)) Hush.Pressed();
 
             // Pressing makes Claude the active window. Hand that back at once, so typing isn't lost.
             int returned = 0;

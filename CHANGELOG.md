@@ -10,6 +10,7 @@ Both apps have to be updated together, and the microphones compared once afterwa
 - Loudness is corrected by comparing the microphones side by side.
 - Check for updates shows what is new first and updates only when you say so. A screen for the logs.
 - Laptop: the first words of an answer no longer pass for the user's; places for the echo that make no sense are ignored; the echo is found again sooner after a jump; sound that Windows loses is replaced by silence.
+- Laptop: Claude is muted for 1.2 seconds after its microphone button was pressed, instead of until the button has changed, which cut off its first words.
 - Laptop: in a conversation the microphone stays on for 15 seconds, while the other sound comes back after the usual silence.
 - Laptop: notices that Claude's microphone was turned on again while Claude goes on recording.
 - Laptop: lets Claude open its window itself when it was closed, instead of showing it from outside, which left it stuck.

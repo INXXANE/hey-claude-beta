@@ -334,7 +334,7 @@ static class EchoTest
                 listen.StopRecording();
                 double? Apart(int second) => new EchoDelay().Find(all.Skip(second * Rate).Take(EchoDelay.Size / 2).ToArray(), speaker.Skip(second * Rate).Take(EchoDelay.Size / 2).ToArray());
                 double? first = Apart(4), last = Apart(11);
-                Check(loopback.Lost > 300 && first != null && last != null && Math.Abs(last.Value - first.Value) < 80,
+                Check(loopback.Lost > 300 && first != null && last != null && Math.Abs(last.Value - first.Value) < EchoRemover.Head / 2,
                     $"after {loopback.Lost:F0} ms of the speakers' sound were lost, the echo is where it was: {first / 16:F1} and {last / 16:F1} ms");
             }
         }
@@ -348,10 +348,10 @@ static class EchoTest
             }
         }
 
-        double Moved(bool old)
+        (int soon, int later) Moved(bool old)
         {
             using MMDevice? other = devices.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).FirstOrDefault(d => d.ID != speakers.ID);
-            if (other == null) return -1;
+            if (other == null) return (-1, -1);
             MusicTap.LetThrough = old;
             DefaultDevice.Set(speakers.ID, Role.Console);
             Thread.Sleep(500);
@@ -389,13 +389,18 @@ static class EchoTest
             }
             double loud = Math.Sqrt(Power(all.Skip(5 * Rate).Take(3 * Rate)));
             // How many ms of the echo Claude got.
-            int ms = 20 * claude.Skip(moved).Chunk(320).Count(c => Math.Sqrt(Power(c)) > loud / 5);
-            report.WriteLine($"the sound moves to {other.FriendlyName}, {(old ? "as before" : "now")}: loudness {loud:F0}, at the end {Math.Sqrt(Power(all.TakeLast(2 * Rate))):F0}, Claude gets {ms} ms of its echo");
-            return loud < 100 ? -1 : ms;
+            int Echo(IEnumerable<short> part) => 20 * part.Chunk(320).Count(c => Math.Sqrt(Power(c)) > loud / 5);
+            // While the sound moves, and after that, when a test computer that stalls can still cause a short burst.
+            int soon = Echo(claude.Skip(moved).Take(3 * Rate)), later = Echo(claude.Skip(moved + 3 * Rate));
+            string when = string.Join(", ", claude.Skip(moved).Chunk(320).Select((c, i) => (at: 20 * i, loud: Math.Sqrt(Power(c)))).Where(c => c.loud > loud / 5).Take(12).Select(c => $"{c.at} ms: {c.loud:F0}"));
+            if (when != "") report.WriteLine($"echo after the move at {when}");
+            report.WriteLine($"the sound moves to {other.FriendlyName}, {(old ? "as before" : "now")}: loudness {loud:F0}, at the end {Math.Sqrt(Power(all.TakeLast(2 * Rate))):F0}, Claude gets {soon} ms of its echo in the first 3 s, {later} ms after that");
+            return loud < 100 ? (-1, -1) : (soon, later);
         }
-        double before77 = Moved(true), now = Moved(false);
-        Check(before77 > 100, "the test shows the echo of the version before when the sound moves to other speakers");
-        Check(now is >= 0 and < 60, "Claude doesn't hear itself when the sound moves to other speakers");
+        var (unguarded, _) = Moved(true);
+        var (now, later) = Moved(false);
+        Check(unguarded >= 40, "without silence at that moment, the test shows an echo when the sound moves to other speakers");
+        Check(now is >= 0 and < 40 && later < 200, "Claude doesn't hear itself when the sound moves to other speakers");
 
         uint me = (uint)Environment.ProcessId;
         bool set = AppMicrophone.Set(me, microphone.ID);

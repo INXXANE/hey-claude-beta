@@ -13,4 +13,5 @@ Write only what the user notices, in plain words, and replace the lines after a 
 - The call is ready about three seconds sooner.
 - Claude's first words no longer come back as yours. Repeating sounds no longer mislead the echo removal, and it finds the echo again sooner when the speaker's delay jumps.
 - While you talk back and forth, the microphone stays on for 15 seconds after each answer. The music comes back after the time you set, and goes down again when one of you speaks.
+- Claude's first words are no longer cut off after the microphone was turned on or off.
 - The microphone goes off again also when it was already on when Claude started to speak.

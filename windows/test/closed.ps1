@@ -14,7 +14,7 @@ public static class C {
 New-Item -ItemType Directory -Force electron | Out-Null
 Push-Location electron
 npm init -y | Out-Null
-npm install electron@38 --no-audit --no-fund
+npm install electron@40 --no-audit --no-fund
 Pop-Location
 Copy-Item -Recurse electron/node_modules/electron/dist standin-claude
 Rename-Item standin-claude/electron.exe claude.exe

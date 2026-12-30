@@ -19,23 +19,36 @@ sealed class Hush : IDisposable
     readonly Thread _thread;
     readonly int _after;
     long _until = long.MaxValue;
+    /// <summary>
+    /// So long after the press the sound is over, whether or not Claude's button has changed by then. Claude may
+    /// answer right after that, and its first words must not be lost.
+    /// </summary>
+    const int Sound = 1_200;
+    static volatile Hush? _now;
 
     /// <param name="after">So many ms longer than the pressing.</param>
     public Hush(int after)
     {
         _after = after;
+        _now = this;
         _thread = new Thread(Run) { IsBackground = false, Name = "hush" };
         _thread.Start();
     }
 
     /// <summary>Returns at once.</summary>
-    public void Dispose() => Volatile.Write(ref _until, Environment.TickCount64 + _after);
+    public void Dispose() => EndIn(_after);
+
+    /// <summary>The button of a voice mode that is already open was pressed.</summary>
+    public static void Pressed() => _now?.EndIn(Sound);
+
+    void EndIn(int ms) => Volatile.Write(ref _until, Math.Min(Volatile.Read(ref _until), Environment.TickCount64 + ms));
 
     void Run()
     {
         // The longest that finding and pressing the button takes, if Claude must be opened first.
         long last = Environment.TickCount64 + 45_000;
         var muted = new List<AudioSessionControl>();
+        long since = 0;
         try
         {
             using var sound = new OtherSound();
@@ -45,7 +58,11 @@ sealed class Hush : IDisposable
                 foreach (AudioSessionControl s in sound.ClaudeSessions())
                 {
                     if (s.SimpleAudioVolume.Mute) continue; // by the user, or already
-                    if (muted.Count == 0) File.WriteAllText(FilePath, "");
+                    if (muted.Count == 0)
+                    {
+                        File.WriteAllText(FilePath, "");
+                        since = Environment.TickCount64;
+                    }
                     s.SimpleAudioVolume.Mute = true;
                     muted.Add(s);
                 }
@@ -63,7 +80,7 @@ sealed class Hush : IDisposable
             }
             catch (Exception e) { Store.Log("Claude is still muted: " + e.Message); }
         if (back == muted.Count) File.Delete(FilePath);
-        Store.Log($"Claude's own sound was muted for the button: {back} of {muted.Count} back");
+        Store.Log($"Claude's own sound was muted for the button: {back} of {muted.Count} back after {Environment.TickCount64 - since} ms");
     }
 
     /// <summary>If this app was ended in such a moment. True if nothing is left to do.</summary>

@@ -336,7 +336,7 @@ sealed class Listener : IDisposable
             _echo.Need();
             if (_settings.TakeTurns) _sound.Begin(conversation = new Conversation(level));
             ClaudeApp.Outcome result;
-            // The user speaks first, so nothing of Claude's is lost.
+            // In a new call the user speaks first. In one that is open, Claude may be about to answer, so there it's shorter.
             using (new Hush(1_200)) result = ClaudeApp.StartVoice();
             Store.Log("Result: " + result);
             if (result is ClaudeApp.Outcome.Started or ClaudeApp.Outcome.AlreadyOn)
