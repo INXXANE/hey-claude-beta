@@ -2,6 +2,8 @@ What "Check for updates" shows for the next build of each app. Every line that s
 Write only what the user notices, in plain words, and replace the lines after a build is published.
 
 ## Phone
+- "Hey Claude" is heard sooner over soft music and songs with a quiet beginning.
+- The music comes back sooner after you close Claude.
 - The app is now called Hey Claude Beta.
 - When a chat is open in Claude, "Hey Claude" starts voice there instead of in a new chat.
 - If Claude ends the call by itself right after the start, the call is started again.

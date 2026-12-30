@@ -81,6 +81,12 @@ class ListenerService : Service() {
     private var pausedUntil = 0L
     @Volatile private var claudeStarting = false
 
+    /** This app has opened Claude, and Claude's voice mode is up. */
+    private var inConversation = false
+
+    /** The sentence is still being passed on. Claude may be started again meanwhile, if it ends the call by itself. */
+    @Volatile private var passing = false
+
     /** Looks for the voice button of the chat that is open in Claude, while the user is still speaking. */
     @Volatile private var chatButton: FutureTask<String>? = null
 
@@ -110,6 +116,27 @@ class ListenerService : Service() {
         override fun onChange(selfChange: Boolean) = AdbBridge.connectSoon(this@ListenerService)
     }
     private val resume = Runnable { resumeIfPossible() }
+
+    /**
+     * Claude lets go of the microphone between turns too, but its sound stays open then. When both are closed the
+     * conversation is over, and the music needn't wait for [resume]. Other apps only see sounds that are playing.
+     */
+    private var micFreeSince = 0L
+    private var silentSince = 0L
+    private val closedWatch = object : Runnable {
+        override fun run() {
+            if (!inConversation || ListenerState.status.value != ListenerStatus.PausedMicBusy || othersRecording()) return
+            val now = SystemClock.elapsedRealtime()
+            if (passing || audio.activePlaybackConfigurations.isNotEmpty()) silentSince = 0
+            else if (silentSince == 0L) silentSince = now
+            else if (now - silentSince >= CLOSED_MS) {
+                EventLog.add("Claude has closed its sound, ${silentSince - micFreeSince} ms after its microphone")
+                main.removeCallbacks(resume)
+                return resumeIfPossible()
+            }
+            main.postDelayed(this, CLOSED_CHECK_MS)
+        }
+    }
 
     // Only runs if Claude never took the microphone.
     private val resumeIfNotStarted = Runnable {
@@ -309,7 +336,7 @@ class ListenerService : Service() {
         if (!hit && detector.closeness > 0.7f && SystemClock.elapsedRealtime() > nextNear) {
             // If the user says that it missed them, this shows whether it was close.
             nextNear = SystemClock.elapsedRealtime() + 5_000
-            EventLog.add("Almost the phrase (%.0f%%)".format(detector.closeness * 100))
+            EventLog.add("Almost the phrase (%.0f%%)".format(detector.closeness * 100) + music?.state().orEmpty())
         }
         if (!hit && !asked) return
         if (link?.calibrating == true) {
@@ -321,7 +348,7 @@ class ListenerService : Service() {
 
         // Heard here, or by another device while the user may be closer to this phone.
         link?.heard(Loudness.level(levels.toList()))
-        EventLog.add(if (hit) "Heard the phrase" else "Another device heard the phrase")
+        EventLog.add((if (hit) "Heard the phrase" else "Another device heard the phrase") + music?.state().orEmpty())
         if (settings.oneBreath) {
             roomLevel = levels.min().toInt()
             recorder = SentenceRecorder(preroll.toList(), roomLevel, musicStops = audio.isMusicActive)
@@ -392,10 +419,12 @@ class ListenerService : Service() {
         // Claude needs the microphone, so ours has to be free first.
         pause(ListenerStatus.PausedOpening)
         claudeStarting = true
+        passing = true
         main.postDelayed(resumeIfNotStarted, CLAUDE_START_MS)
         background.execute {
             val button = runCatching { chatButton?.get(CHAT_BUTTON_MS, TimeUnit.MILLISECONDS) }.getOrNull().orEmpty()
             val opened = if (sentence == null) AdbBridge.openClaude(this, button) else AdbBridge.openClaude(this, sentence, button)
+            passing = false
             if (opened && sentence == null && button.isNotEmpty()) {
                 Thread.sleep(CHAT_BUTTON_MS)
                 if (claudeStarting) AdbBridge.openClaude(this)
@@ -459,6 +488,7 @@ class ListenerService : Service() {
         levels.clear()
         capture.start()
         if (capture.isRunning) {
+            inConversation = false
             musicPause.release()
             music?.start()
             setStatus(ListenerStatus.Listening)
@@ -487,6 +517,7 @@ class ListenerService : Service() {
                 // Claude has started. From here on, its microphone tells us when it's done.
                 main.removeCallbacks(resumeIfNotStarted)
                 claudeStarting = false
+                inConversation = true
                 setStatus(ListenerStatus.PausedMicBusy)
             } else if (capture.isRunning) {
                 pause(ListenerStatus.PausedMicBusy)
@@ -495,6 +526,10 @@ class ListenerService : Service() {
             // Wait a little: voice apps often release the mic briefly between turns.
             main.removeCallbacks(resume)
             main.postDelayed(resume, MIC_FREE_DELAY_MS)
+            micFreeSince = SystemClock.elapsedRealtime()
+            silentSince = 0
+            main.removeCallbacks(closedWatch)
+            main.post(closedWatch)
         }
     }
 
@@ -588,6 +623,8 @@ class ListenerService : Service() {
         private const val CLAUDE_START_MS = 10_000L // normally it takes under two seconds
         private const val CHAT_BUTTON_MS = 3_000L
         private const val MIC_FREE_DELAY_MS = 4_000L
+        private const val CLOSED_CHECK_MS = 100L
+        private const val CLOSED_MS = 500L
         private const val OVER_MUSIC = 0.04f // as in the laptop app
         private const val NOISE_CHUNKS = 50 // the quietest moment of the last four seconds
 

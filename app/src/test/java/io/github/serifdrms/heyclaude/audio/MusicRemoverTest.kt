@@ -5,7 +5,9 @@ import java.util.Random
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -161,6 +163,40 @@ class MusicRemoverTest {
     fun `without music nothing changes`() {
         val mic = room(0).map { it.toInt().toShort() }.toShortArray()
         assertArrayEquals(mic, run(mic, playing = false))
+    }
+
+    /** Chords that change slowly, without a drum. */
+    private fun soft() = ShortArray(music.size) { i ->
+        val chord = listOf(listOf(220.0, 277.2, 329.6), listOf(174.6, 220.0, 261.6), listOf(196.0, 246.9, 293.7), listOf(164.8, 207.7, 246.9))[i / RATE / 2 % 4]
+        (1500 * chord.sumOf { note -> (1..6).sumOf { sin(2 * PI * note * it * i / RATE + it * note) / (it * it) } }).toInt().toShort()
+    }
+
+    /** What the microphone hears of [music], with the noise of a room that is so many dB quieter than its end. */
+    private fun noisy(quieter: Int): ShortArray {
+        val echo = room(1600)
+        val end = 12 * RATE until 18 * RATE
+        val noise = sqrt(end.sumOf { echo[it].toDouble() * echo[it] } / end.count() / 10.0.pow(quieter / 10.0))
+        return ShortArray(echo.size) { (echo[it] + noise * random.nextGaussian()).toInt().toShort() }
+    }
+
+    @Test
+    fun `soft music without a beat is found soon`() {
+        soft().copyInto(music)
+        val mic = noisy(8)
+        val less = gone(mic, run(mic), 5.0, 9.0)
+        assertTrue("only $less dB less", less > 4)
+    }
+
+    @Test
+    fun `a quiet beginning doesn't keep it from learning the rest`() {
+        val drums = music.copyOf()
+        soft().forEachIndexed { i, tone -> music[i] = (if (i < 8 * RATE) tone * 0.1 else tone + 1.5 * drums[i]).toInt().toShort() }
+        val mic = noisy(30)
+        val out = run(mic)
+        val soon = gone(mic, out, 5.0, 8.0)
+        assertTrue("only $soon dB less at first", soon > 2)
+        val less = gone(mic, out, 14.0, 18.0)
+        assertTrue("only $less dB less", less > 10)
     }
 
     private companion object {

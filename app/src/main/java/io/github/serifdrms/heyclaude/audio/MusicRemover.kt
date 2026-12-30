@@ -35,6 +35,28 @@ class MusicRemover(
     private var canceller = EchoCanceller()
     private var tracker = EchoTracker()
     private var moves = 0
+    private var searchFrom = 0L
+
+    /** How long the last search took. */
+    var searchedMs = 0L
+        private set
+
+    /** Which part of the microphone's sound was left lately. */
+    private var part = 1.0
+
+    /** How loud the captured sound is now, over a longer time, and the most of that so far. */
+    private var level = 0.0
+    private var usual = 0.0
+    private var top = 0.0
+
+    /** Pieces since it was found. */
+    private var heardSince = 0
+
+    /** The filter comes from an earlier song. */
+    private var experienced = false
+
+    /** By how many dB the sound became less lately. */
+    val less get() = synchronized(lock) { if (found) (-10 * log10(part + 1e-9)).roundToInt() else 0 }
 
     /** What it has learned, for the next time. Null if nothing. */
     val learned get() = synchronized(lock) { if (found) canceller else known }
@@ -62,6 +84,7 @@ class MusicRemover(
             if (!began && speaker.end > 0) {
                 began = true
                 offset = speaker.end - mic.end - chunk.size
+                searchFrom = mic.end
             }
             mic.add(chunk, chunk.size)
             if (began && mic.end >= nextLook) look()
@@ -95,7 +118,9 @@ class MusicRemover(
         }
         before += heard
         after += left
+        if (heard > 0) part += LATELY * (left / heard - part)
         onPiece(captured / size, left / size)
+        if (!experienced) loudness(captured / size)
         if (done >= nextReport) {
             if (before > 0 && after > 0) onReport((10 * log10(before / after)).roundToInt(), (clocks.rate * 1e6).roundToInt(), moves)
             before = 0.0
@@ -104,6 +129,21 @@ class MusicRemover(
         }
         if (captured / size > LOUD) judge(heard, left, size)
         return out
+    }
+
+    /**
+     * What the filter learned from a quiet beginning doesn't fit when the other instruments come in, and then it
+     * takes that for jumps of the sound and never learns them. The place can be a little off too. So it begins again.
+     */
+    private fun loudness(captured: Double) {
+        level += NOW * (captured - level)
+        usual = if (usual == 0.0) captured else usual + SLOWLY * (captured - usual)
+        when {
+            // It may have been found in a quiet moment between two beats.
+            ++heardSince < SOON -> top = maxOf(top, level)
+            level > LOUDER * top -> searchAgain()
+            else -> top = maxOf(top, usual)
+        }
     }
 
     /**
@@ -124,10 +164,15 @@ class MusicRemover(
             return
         }
         patience = minOf(patience * 2, MOST_PATIENCE)
+        searchAgain()
+    }
+
+    private fun searchAgain() {
         found = false
         other = null
         delay.reset()
         nextLook = mic.end
+        searchFrom = mic.end
         clocks.start(mic.end, 0.0)
     }
 
@@ -153,6 +198,13 @@ class MusicRemover(
         misses = 0
         delay.reset()
         found = true
+        searchedMs = (mic.end - searchFrom) / 16
+        part = 1.0
+        level = 0.0
+        usual = 0.0
+        top = 0.0
+        heardSince = 0
+        experienced = known != null
         clocks.start(mic.end, now)
         canceller = known?.apply { again() } ?: EchoCanceller()
         known = null
@@ -277,6 +329,19 @@ class MusicRemover(
         const val REPORT = 160_000L
         const val MOST_REPORT = 960_000L
         const val LONGEST_WAIT = 12_800L
+
+        /** About a second. */
+        const val LATELY = 0.08
+
+        /** Per piece of 80 ms: a third of a second, and five seconds. */
+        const val NOW = 0.25
+        const val SLOWLY = 0.016
+
+        /** 12 dB. */
+        const val LOUDER = 16
+
+        /** Two seconds. */
+        const val SOON = 25
 
         /** Samples with music, for which it may take nothing away. */
         const val PATIENCE = 48_000

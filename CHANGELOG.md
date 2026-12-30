@@ -26,6 +26,8 @@ Both apps have to be updated together, and the microphones compared once afterwa
 - Phone: "Send" asks what went wrong and puts the last half hour of the log into the private repository through a small relay, without a key in the app.
 - Phone: wireless debugging is the only way to open Claude, its code notification appears by itself, and the connection comes back after updates.
 - Phone: one sensitivity slider and one meter. The notification pauses for 30 minutes instead of stopping.
+- Phone: finds soft music without a beat in what the microphone hears within seconds, and learns the sound again when a song gets much louder after a quiet beginning.
+- Phone: the music comes back as soon as Claude has closed its microphone and its sound, instead of always after 4 seconds.
 - Phone: hears "Hey Claude" while it plays music or a video itself, by taking that sound out of what the microphone hears. Needs Android 14.
 - Phone: music pauses from the phrase until Claude is done, so that the end of your sentence is heard.
 - Phone: works on mobile data too. Wi-Fi is needed only once after each restart of the phone.

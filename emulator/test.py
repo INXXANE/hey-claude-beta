@@ -298,6 +298,7 @@ def main():
     adb("push", "music.wav", "/data/local/tmp/music.wav")
     adb("push", "room.wav", "/data/local/tmp/say.new")
     sh("chmod 644 /data/local/tmp/music.wav")
+    sh("touch /data/local/tmp/claude.gap; chmod 644 /data/local/tmp/claude.gap")
     at = len(log())
     sh("am start -W -n com.anthropic.claude/standin.Music; mv /data/local/tmp/say.new /data/local/tmp/say.wav")
     expect(wait_log(r"Capturing the phone's own sound \([1-9]\d\d+\)", 20, since=at), "gets the music that the phone plays")
@@ -308,11 +309,13 @@ def main():
         sh("touch /data/local/tmp/say.stop")
         expect(wait_log("music pauses", 5, "StandIn", since=done), "the music pauses for the sentence")
         expect(wait_log("opened by android.intent.action.ASSIST", 20, "StandIn", since=done), "Claude opens after that")
+        if expect(wait_log("microphone on again", 40, "StandIn", since=done), "Claude's microphone was off between turns"):
+            expect("The music can go on" not in log()[at:], "the music stays off meanwhile")
         wait_log("done", 40, "StandIn", since=done)
-        expect(wait_log("The music can go on", 15, since=at), "the music may go on when Claude is done")
+        expect(wait_log("Claude has closed its sound, \\d+ ms after its microphone.*The music can go on", 4, since=at), "the music may go on soon after Claude is done")
     else:
         sh("touch /data/local/tmp/say.stop")
-    sh("input keyevent 4; input keyevent 3")
+    sh("rm -f /data/local/tmp/claude.gap; input keyevent 4; input keyevent 3")
     time.sleep(8)
 
     before = len(log("StandIn"))
