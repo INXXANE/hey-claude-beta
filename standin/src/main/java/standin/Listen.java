@@ -2,8 +2,10 @@ package standin;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
+import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Bundle;
 import android.util.Log;
@@ -44,10 +46,26 @@ public class Listen extends Activity {
         int pieces = endsByItself() ? 10 : 120;
         AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, 32000);
+        // Like Claude, it keeps its sound open for the whole call, also when nobody speaks.
+        AudioTrack sound = new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(16000)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(16000).build();
+        sound.play();
         mic.startRecording();
+        boolean gap = Files.exists(Paths.get("/data/local/tmp/claude.gap"));
         short[] piece = new short[1600];
         StringBuilder levels = new StringBuilder();
         for (int i = 0; on && i < pieces; i++) {
+            if (gap && i == 60) {
+                Log.i("StandIn", "microphone off between turns");
+                mic.stop();
+                pause(2500);
+                mic.startRecording();
+                Log.i("StandIn", "microphone on again");
+            }
+            sound.write(new short[1600], 0, 1600, AudioTrack.WRITE_NON_BLOCKING);
             int n = 0;
             while (n < piece.length) {
                 int got = mic.read(piece, n, piece.length - n);
@@ -65,7 +83,17 @@ public class Listen extends Activity {
         mic.stop();
         mic.release();
         Log.i("StandIn", pieces == 10 ? "ends by itself" : "done");
+        pause(1000);
+        sound.release();
         runOnUiThread(this::finish);
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

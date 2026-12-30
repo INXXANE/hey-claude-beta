@@ -355,13 +355,18 @@ class EchoDelay {
         if (br.maxOf { abs(it) } < 0.002f || ar.all { it == 0f }) return false
         fft.run(ar, ai, false)
         fft.run(br, bi, false)
+        var mean = 0f
+        for (k in 0 until SIZE) mean += br[k] * br[k] + bi[k] * bi[k]
+        mean /= SIZE
         for (k in 0 until SIZE) {
             val r = ar[k] * br[k] + ai[k] * bi[k]
             val i = ai[k] * br[k] - ar[k] * bi[k]
-            // Every frequency counts the same, which makes the peak sharp.
-            val size = sqrt(r * r + i * i) + 1e-9f
-            nowR[k] = r / size
-            nowI[k] = i / size
+            // Every frequency that is played counts the same, which makes the peak sharp. In soft music without
+            // a beat most of them aren't played, and the noise of the room in those would hide the peak.
+            val power = br[k] * br[k] + bi[k] * bi[k]
+            val weight = power / ((power + 0.01f * mean) * (sqrt(r * r + i * i) + 1e-9f))
+            nowR[k] = weight * r
+            nowI[k] = weight * i
         }
         return true
     }

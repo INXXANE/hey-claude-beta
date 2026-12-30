@@ -43,6 +43,9 @@ class MusicTap(
     /** The phone plays something over its speaker right now, which is being taken out. */
     val playing get() = session != null
 
+    /** For the log: how much of the phone's own sound is being taken out right now. Empty if it plays nothing. */
+    fun state() = session?.remover?.less?.let { ", with the phone's own sound $it dB less" }.orEmpty()
+
     /** How the sound gets from the speaker to the microphone, learned from the last music. */
     private var room: EchoCanceller? = null
 
@@ -110,12 +113,13 @@ class MusicTap(
 
     private fun open() {
         val trial = trial()
-        val mine = Session(
+        lateinit var mine: Session
+        mine = Session(
             MusicRemover(
                 room,
                 { less, clocks, moves -> EventLog.add("The phone's own sound is $less dB less, its clock $clocks millionths off, moved $moves times") },
                 { played, left -> trial?.hear(played, left, audio.getStreamVolume(AudioManager.STREAM_MUSIC)) },
-            ) { EventLog.add("Taking the phone's own sound out of the microphone's, $it ms apart") },
+            ) { EventLog.add("Taking the phone's own sound out of the microphone's, $it ms apart, found after %.1f s".format(mine.remover.searchedMs / 1000f)) },
         )
         room = null
         session = mine
