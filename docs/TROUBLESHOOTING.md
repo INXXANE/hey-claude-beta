@@ -22,11 +22,14 @@ Check that Claude is the phone's digital assistant. Holding the assistant key sh
 **Claude opens but doesn't connect.**
 End any voice chat that is open on your laptop, then try again. This has helped, but the cause isn't proven.
 
+**Voice doesn't start in the open chat.**
+Version 1.0.51 starts voice in the chat that is open in Claude. This isn't confirmed on a real phone yet, so if it starts a different chat, please report it.
+
 **It stops after a while.**
 Turn off battery optimization in the **Setup** list. Some phones have further battery settings of their own.
 
-**"Send" on the Logs page opens a page that doesn't exist.**
-In version 1.0.47 that button leads to a private page. Use **Copy** and [report the problem](#report-a-problem) instead.
+**"Send" on the Logs page.**
+In version 1.0.51 "Send" asks what went wrong, then sends the log to the maintainer. In version 1.0.47 that button leads to a private page instead, so use **Copy** and [report the problem](#report-a-problem).
 
 ## Laptop
 

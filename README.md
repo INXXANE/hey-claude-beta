@@ -15,7 +15,7 @@ Claude's own apps need a tap or a key before you can talk. Hey Claude Beta waits
   <img src="docs/images/phone-pairing.jpg" width="240" alt="The notification that asks for Android's pairing code">
 </p>
 
-*The phone app on an emulated phone. Phone version 1.0.47 still shows the name "Hey Claude".*
+*The phone app on an emulated phone. Older versions may still show the name "Hey Claude".*
 
 ## What it does
 
@@ -30,7 +30,7 @@ Claude's own apps need a tap or a key before you can talk. Hey Claude Beta waits
 
 | | You need | Download |
 | --- | --- | --- |
-| **Phone** | Android 11 or newer, and the Claude app | [hey-claude.apk](../../releases/download/build-47/hey-claude.apk), version 1.0.47 |
+| **Phone** | Android 11 or newer, and the Claude app | [hey-claude.apk](../../releases/download/build-51/hey-claude.apk), version 1.0.51 |
 | **Laptop** | 64-bit Windows, and the Claude desktop app in English | [HeyClaude.exe](../../releases/download/laptop-100/HeyClaude.exe), version 1.0.100 |
 
 Then follow the [install guide](docs/INSTALL.md), because the phone needs a few minutes of setup. Older versions are on the [releases page](../../releases), where phone and laptop have separate releases.
@@ -52,11 +52,11 @@ Then follow the [install guide](docs/INSTALL.md), because the phone needs a few 
 
 ## Known problems
 
-These apply to phone 1.0.47 and laptop 1.0.100.
+These apply to phone 1.0.51 and laptop 1.0.100.
 
-- **Phone, music:** it often misses "Hey Claude" while the phone itself plays music.
+- **Phone, music:** it may still miss "Hey Claude" while the phone itself plays music. Version 1.0.51 hears it sooner over soft music and quiet song beginnings, and the music comes back about 1.5 seconds after Claude closes. These fixes passed automatic tests, but aren't confirmed on a real phone yet.
 - **Phone, restart:** after every restart of the phone, you turn on wireless debugging once while on Wi-Fi and open the app.
-- **Phone, short calls:** Claude sometimes ends a call right after it starts. The cause isn't known.
+- **Phone, calls that end by themselves:** version 1.0.51 starts a call once more when Claude ends it right after the start. Not confirmed on a real phone yet.
 - **Laptop, recent fixes:** version 1.0.100 fixes calls that got stuck when Claude's window was closed, Claude hearing its own first words, first words that were cut off, and a microphone that stayed on. The fixes passed automatic tests, but aren't confirmed on a real laptop yet.
 - **Laptop, echo:** with speakers, Claude may still hear itself at times. Headphones avoid this.
 - **Both:** devices that aren't on the same Wi-Fi can't agree on who answers, so both may respond.

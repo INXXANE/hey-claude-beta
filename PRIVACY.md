@@ -33,7 +33,7 @@ A log leaves your device only when you share it.
 
 - **Phone, Copy:** puts the log on the clipboard.
 - **Phone, Send, in version 1.0.47:** copies the last 30 minutes without device names and opens a GitHub page. Nothing is uploaded.
-- **Phone, Send, in later versions:** sends your description and the last 30 minutes of the log, without device names, through a relay on Cloudflare to a private GitHub repository. Only the maintainer can read it there. Builds you make yourself don't have this button unless you add an address.
+- **Phone, Send, in version 1.0.51 and later:** sends your description and the last 30 minutes of the log, without device names, through a relay on Cloudflare to a private GitHub repository. Only the maintainer can read it there. Builds you make yourself don't have this button unless you add an address.
 - **Laptop, Send by email:** opens your own mail program with the log in a draft.
 
 Issues on GitHub are public. Read a log before you post it there.
