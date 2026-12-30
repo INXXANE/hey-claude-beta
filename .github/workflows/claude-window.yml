@@ -1,0 +1,53 @@
+name: Look at the real Claude app
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: before
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the version before and this one
+        shell: pwsh
+        run: |
+          dotnet publish before/windows/HeyClaude.csproj -c Release -o before-out
+          dotnet publish windows/HeyClaude.csproj -c Release -o out
+      - name: Press a stand-in's button, with a see-through window on top
+        shell: pwsh
+        run: windows/test/press.ps1
+      - name: Install and open Claude
+        shell: pwsh
+        run: |
+          curl.exe -sSfL -o Claude.msix https://claude.ai/api/desktop/win32/x64/msix/latest/redirect
+          "{0:N0} MB, {1}" -f ((Get-Item Claude.msix).Length / 1MB), (Get-AuthenticodeSignature Claude.msix).Status
+          powershell -Command "Add-AppxPackage -Path Claude.msix"
+          powershell -Command "Get-AppxPackage *Claude* | Format-List Name, Version, InstallLocation, PackageFamilyName"
+          $family = powershell -Command "(Get-AppxPackage *Claude* | Select-Object -First 1).PackageFamilyName"
+          $id = powershell -Command "(Get-AppxPackage *Claude* | Get-AppxPackageManifest).Package.Applications.Application.Id | Select-Object -First 1"
+          Start-Process explorer.exe "shell:AppsFolder\$family!$id"
+          Start-Sleep 40
+      - name: Look at its windows
+        shell: powershell
+        run: windows/test/claude-states.ps1 before-out\HeyClaude.exe, out\HeyClaude.exe
+      - name: Screenshot
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd\claude.png")
+          pip install -q pillow; python emulator/shots.py claude.png

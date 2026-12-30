@@ -1,0 +1,131 @@
+<!doctype html><title>Stand-in chat</title>
+<button id="v" aria-label="Use voice mode">Voice</button>
+<button id="end" aria-label="End voice mode" hidden>End</button>
+<script>
+end.onclick = () => { ended = true; title('ENDED'); };
+let ended = false;
+let mic, sound, round = 0;
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+const title = t => document.title = 'Stand-in chat ' + (ended ? 'ENDED' : t);
+async function speak(seconds) {
+  sound ??= new AudioContext();
+  const tone = sound.createOscillator(), quiet = sound.createGain();
+  quiet.gain.value = 0.2;
+  tone.connect(quiet).connect(sound.destination);
+  tone.start();
+  await wait(seconds);
+  tone.stop();
+}
+function mute() {
+  speak(0.6);
+  mic.getTracks().forEach(t => t.stop());
+  mic = null;
+  v.setAttribute('aria-label', 'Turn on microphone');
+}
+let late = false, hand = false, cut = false;
+let again = false;
+v.onclick = async () => {
+  if (mic && round == 3 && !again) {
+    // Claude goes on recording while its microphone is off, and the user turns it on again.
+    again = true;
+    speak(0.6);
+    v.setAttribute('aria-label', 'Turn on microphone');
+    title('MUTED');
+    await wait(8);
+    v.setAttribute('aria-label', 'Turn off microphone');
+    return title('BACK ON');
+  }
+  if (mic) {
+    mute();
+    if (late) {
+      late = false;
+      title('LATE MUTED');
+      return;
+    }
+    title('MUTED');
+    if (round > 1) return;
+    // Something that Claude says by itself, later.
+    await wait(12);
+    late = true;
+    title('LATE');
+    await speak(8);
+    title(mic ? 'QUIET ON' : 'QUIET');
+    return;
+  }
+  if (!round) {
+    // Voice mode can need long to connect.
+    v.setAttribute('aria-label', 'Connecting');
+    title('CONNECTS');
+    await wait(7);
+  }
+  mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  v.setAttribute('aria-label', 'Turn off microphone');
+  end.hidden = false;
+  if (hand) return title('HAND WRONG');
+  if (late) { speak(0.6); return title('LATE ON'); }
+  if (cut) {
+    // The user hangs up in the middle of a conversation, and Claude makes a sound for that.
+    cut = false;
+    title('SHORT ON');
+    speak(0.6);
+    await wait(6);
+    mic.getTracks().forEach(t => t.stop());
+    mic = null;
+    v.setAttribute('aria-label', 'Use voice mode');
+    end.hidden = true;
+    title('CUT');
+    await wait(0.2);
+    await speak(0.8);
+    await wait(12);
+    return v.click();
+  }
+  round++;
+  title('ON');
+  speak(0.6);
+  await wait(4);
+  title('ANSWERS');
+  await speak(round > 1 ? 4 : 20);
+  if (!mic) return;
+  if (round == 2 && location.hash == '#hand') {
+    // The user turns it off. Then it stays off when Claude says something.
+    mute();
+    title('HAND');
+    await wait(12);
+    hand = true;
+    await speak(6);
+    title(mic ? 'HAND WRONG' : 'HAND DONE');
+    if (mic) return;
+    await wait(8);
+    // The user hangs up, and Claude makes a sound.
+    v.setAttribute('aria-label', 'Use voice mode');
+    end.hidden = true;
+    title('HUNG UP');
+    await wait(0.3);
+    await speak(0.8);
+    // Later the user turns voice mode on by hand.
+    await wait(12);
+    hand = false;
+    cut = true;
+    v.click();
+    return;
+  }
+  title('SILENT');
+  if (round > 1) return;
+  // Meanwhile the user talks, and then Claude thinks for a moment.
+  await wait(20);
+  if (!mic) return;
+  title('REPLIES');
+  await speak(4);
+  title('DONE');
+  // For a moment only the button that ends everything is there.
+  v.setAttribute('aria-label', 'Connecting');
+  await wait(4.5);
+  v.setAttribute('aria-label', 'Turn off microphone');
+  // The user says something more.
+  await wait(11.5);
+  if (!mic) return;
+  title('AGAIN');
+  await speak(5);
+  title('READY');
+};
+</script>

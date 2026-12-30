@@ -1,0 +1,21 @@
+<!doctype html><title>Stand-in chat</title>
+<button aria-label="More options for voice mode notes">…</button>
+<button id="v" aria-label="Use voice mode">Voice</button>
+<script>
+const press = () => setTimeout(() => {
+  v.setAttribute('aria-label', 'Turn off microphone');
+  document.title = 'Stand-in chat ON';
+}, 300);
+// Claude only starts a call while its window is drawn: not minimised, and not covered by others.
+let frames = 0;
+const drawn = () => {
+  if (document.visibilityState != 'visible') frames = 0;
+  if (++frames > 20) press(); else { document.title = `Stand-in chat ${document.visibilityState} ${frames}`; requestAnimationFrame(drawn); }
+};
+const shown = () => document.title = 'Stand-in chat ' + (location.hash == '#drawn' ? document.visibilityState : '');
+document.addEventListener('visibilitychange', () => { if (!document.title.includes('ON')) shown(); });
+// While Claude opens, its button is there before it does anything.
+// Or it starts only after the user has opened it.
+const opened = () => { const t = setInterval(() => { if (document.hasFocus()) { clearInterval(t); press(); } }, 100); };
+setTimeout(() => v.onclick = { '#drawn': drawn, '#opened': opened }[location.hash] ?? press, location.hash == '#closed' ? 6000 : 0);
+</script>

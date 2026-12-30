@@ -1,0 +1,52 @@
+name: Something doesn't work
+description: Report a problem with the phone or the laptop app
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please leave out names, addresses and anything else that is private.
+        For security problems, follow SECURITY.md instead.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options: [Phone, Laptop, Both together]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: You find it next to "Check for updates".
+      placeholder: 1.0.47
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system
+      placeholder: Phone model and Android version, or Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: input
+    id: sound
+    attributes:
+      label: What was playing sound?
+      placeholder: Nothing, headphones, built-in speakers or a Bluetooth speaker
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Copy the part around the problem from the app's Logs page. It can hold the names of your devices, so read it first.
+      render: text

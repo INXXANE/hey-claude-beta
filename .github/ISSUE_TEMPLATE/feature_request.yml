@@ -1,0 +1,19 @@
+name: Suggest something
+description: An idea for either app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do that you can't do now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: dropdown
+    id: app
+    attributes:
+      label: For which app?
+      options: [Phone, Laptop, Both]

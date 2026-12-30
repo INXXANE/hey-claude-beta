@@ -1,0 +1,53 @@
+Hey Claude (Android)
+Copyright 2026 Ömer Şerif Durmuş
+
+This product includes the following third-party components:
+
+openWakeWord (https://github.com/dscripka/openWakeWord)
+  app/src/main/assets/models/melspectrogram.onnx
+  app/src/main/assets/models/embedding_model.onnx
+  Copyright 2022 David Scripka. Licensed under the Apache License, Version 2.0.
+  The embedding model is a re-implementation of Google's speech_embedding model
+  (https://tfhub.dev/google/speech_embedding/1), released under the Apache License, Version 2.0.
+  The streaming feature pipeline in FeatureExtractor.kt follows openwakeword/utils.py.
+
+Wake word model
+  app/src/main/assets/models/hey_claude.onnx
+  Trained by the author with the openWakeWord training pipeline. The training data includes
+  synthetic speech from the Piper LibriTTS voice and the openWakeWord precomputed negative
+  features (https://huggingface.co/datasets/davidscripka/openwakeword_features), which are
+  licensed CC BY-NC-SA 4.0. The model is therefore released under the Creative Commons
+  Attribution-NonCommercial-ShareAlike 4.0 International license
+  (https://creativecommons.org/licenses/by-nc-sa/4.0/), not under Apache-2.0.
+
+libadb-android (https://github.com/MuntashirAkon/libadb-android)
+  Copyright Muntashir Al-Islam. Used under the Apache License, Version 2.0.
+
+Conscrypt (https://github.com/google/conscrypt)
+  Copyright The Android Open Source Project. Licensed under the Apache License, Version 2.0.
+
+Bouncy Castle (https://www.bouncycastle.org)
+  Copyright The Legion of the Bouncy Castle Inc. Licensed under the MIT License.
+
+NAudio (https://github.com/naudio/NAudio), in the laptop app
+  Copyright Mark Heath. Licensed under the MIT License.
+
+Silero VAD (https://github.com/snakers4/silero-vad), in the laptop app
+  Copyright (c) 2020-present Silero Team. MIT License.
+
+ONNX Runtime (https://github.com/microsoft/onnxruntime)
+  Copyright Microsoft Corporation. Licensed under the MIT License.
+
+VB-CABLE (https://www.vb-cable.com), in the Windows app
+  Copyright VB-Audio Software. VB-CABLE is a donationware, all participations are welcome.
+  The original driver package is included unchanged.
+
+"Claude" is a trademark of Anthropic, PBC. This project is not affiliated with,
+sponsored by, or endorsed by Anthropic.
+
+Hey Claude Beta: modified from https://github.com/serifdrms/hey-claude-android (v0.3.1).
+Changes: more sensitive default threshold, longer default pause, no trigger during calls,
+own application id and signing key, automatic build.
+Also added: on-device voice training, shorter default pause, sliders where higher is more sensitive.
+Later: Windows app, passing on the sentence after the phrase, wireless debugging instead of Shizuku,
+several devices, shared training, logs and updates.

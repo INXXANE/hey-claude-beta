@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hey Claude Beta</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="cannot_open">This phone can\'t open that screen.</string>
+
+    <string name="notification_channel">Listening</string>
+    <string name="notification_title">Listening for the wake word</string>
+    <string name="notification_text">Audio stays on this phone. Paused while the screen is locked.</string>
+    <string name="notification_paused">Paused</string>
+    <string name="notification_paused_text">Listening starts again at %1$s.</string>
+    <string name="notification_no_debugging">Wireless debugging is off</string>
+    <string name="notification_no_debugging_text">Turn it on once, while on Wi-Fi, so that Hey Claude can open Claude.</string>
+
+    <string name="action_start">Start listening</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_pause">Pause for 30 min</string>
+    <string name="action_resume">Resume now</string>
+    <string name="start_needs">Needs the microphone and wireless debugging first.</string>
+    <string name="start_training">Voice training is using the microphone.</string>
+
+    <string name="status_title">Status</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_listening">Listening</string>
+    <string name="status_recording">Listening to your sentence</string>
+    <string name="status_paused_locked">Paused while the screen is locked</string>
+    <string name="status_opening">Paused while Claude opens</string>
+    <string name="status_paused_mic_busy">Paused while another app (such as Claude) uses the microphone</string>
+    <string name="status_paused_by_user">Paused until %1$s</string>
+    <string name="status_no_debugging">Paused until wireless debugging is on</string>
+    <string name="status_error_models">Wake word models could not be loaded.</string>
+    <string name="status_error_mic">The microphone could not be opened.</string>
+    <string name="status_error_permission">Microphone permission is missing.</string>
+    <string name="closeness">How close the last sound was to “Hey Claude”. When the bar is full, Claude opens.</string>
+
+    <string name="debugging_title">Wireless debugging</string>
+    <string name="debugging_connecting">Connecting…</string>
+    <string name="debugging_off">Hey Claude opens Claude through your phone\'s own wireless debugging. Turn it on, while connected to Wi-Fi. The app then connects by itself, and keeps working without Wi-Fi until the phone restarts.</string>
+    <string name="usb_title">Without Wi-Fi</string>
+    <string name="usb_text">To keep working on mobile data, also turn on USB debugging. No cable is needed. A computer that you plug in still has to be allowed on the phone first.</string>
+    <string name="debugging_pair">Pair once so that Hey Claude can open Claude:\n1. Turn on Wireless debugging and tap its name.\n2. Tap “Pair device with pairing code” and leave that window open.\n3. A notification appears by itself. Type the code there.</string>
+    <string name="debugging_needs_notifications">Allow notifications below first. The pairing code is typed into a notification.</string>
+    <string name="debugging_open">Open Developer options</string>
+    <string name="debugging_hint">No Developer options yet? In the phone\'s settings, open About phone and tap the build number seven times.</string>
+
+    <string name="pairing_channel">Pairing</string>
+    <string name="pairing_waiting_channel">Waiting for the pairing code</string>
+    <string name="pairing_waiting">Waiting for the pairing code</string>
+    <string name="pairing_waiting_text">Open Wireless debugging and tap “Pair device with pairing code”.</string>
+    <string name="pairing_title">Pair Hey Claude</string>
+    <string name="pairing_text">Type the code you see, without closing its window.</string>
+    <string name="pairing_enter">Enter pairing code</string>
+    <string name="pairing_code">6-digit pairing code</string>
+    <string name="pairing_busy">Pairing…</string>
+    <string name="pairing_done">Paired. Hey Claude is ready.</string>
+    <string name="pairing_failed">That didn\'t work. Check the code and try again.</string>
+    <string name="pairing_wrong_length">The code has 6 digits. Try again.</string>
+    <string name="pairing_window_closed">The window with the code was closed. Open it again and leave it open.</string>
+
+    <string name="training_title">Voice training</string>
+    <string name="training_intro">Say the phrase 10 times so the app learns how you say it. Do it in a quiet room, holding the phone as usual, and move a little further away for the last few.</string>
+    <string name="training_share_desc">Paired devices share their training by themselves. Deleting it deletes it on all of them.</string>
+    <string name="training_start">Train my voice</string>
+    <string name="training_again">Train again</string>
+    <string name="training_delete">Delete</string>
+    <string name="training_starting">Getting ready…</string>
+    <string name="training_say">Say “Hey Claude” (%1$d of %2$d)</string>
+    <string name="training_hint">Say it normally, then wait for the number to change.</string>
+    <string name="training_rejected">That one wasn\'t clear. Say just “Hey Claude”, then pause.</string>
+    <string name="training_finished">Done. Your voice is saved.</string>
+    <string name="training_failed">Training didn\'t work. Check that no other app is using the microphone, then try again.</string>
+    <string name="training_done_before">Trained with your voice. Train again if it still misses you.</string>
+
+    <string name="setup_title">Setup</string>
+    <string name="grant">Allow</string>
+    <string name="open_store">Play Store</string>
+    <string name="setup_mic">Microphone</string>
+    <string name="setup_mic_desc">Needed to hear the wake word.</string>
+    <string name="setup_notifications">Notifications</string>
+    <string name="setup_notifications_desc">For pairing, and to show that listening is on.</string>
+    <string name="setup_overlay">Display over other apps</string>
+    <string name="setup_overlay_desc">For the blue glow while you speak.</string>
+    <string name="setup_battery">Battery optimization off</string>
+    <string name="setup_battery_desc">Keeps the phone from putting the app to sleep.</string>
+    <string name="setup_claude">Claude app</string>
+    <string name="setup_claude_desc">Must be installed and set as the phone\'s digital assistant.</string>
+
+    <string name="opening_title">Opening Claude</string>
+    <string name="one_breath">Say it in one breath</string>
+    <string name="one_breath_desc">Say “Hey Claude” and your whole sentence without stopping. When you\'re done, Claude opens and gets it all. A blue glow at the bottom shows it\'s listening. Sound stays in memory and goes only to Claude.</string>
+    <string name="test">Test in 5 s</string>
+    <string name="test_toast">Go to the home screen. Claude opens in 5 seconds.</string>
+
+    <string name="link_title">Your devices</string>
+    <string name="link_toggle">I use Hey Claude on more devices</string>
+    <string name="link_desc">When several hear “Hey Claude”, only the closest one answers. To agree on that, they tell each other over your Wi-Fi how loudly they heard you, and they share their voice training. No sound and no words, and nothing goes to the internet.</string>
+    <string name="link_code">8-digit code from another device</string>
+    <string name="link_new">This is my first device</string>
+    <string name="link_code_desc">Type this code on each of your other devices.</string>
+    <string name="link_code_elsewhere">To add a device, type in the code that your laptop shows.</string>
+    <string name="link_searching">Looking for your other devices. They need to be on the same Wi-Fi, listening, with this option on and the same code. All of them need the newest version of Hey Claude.</string>
+    <string name="link_connected">Connected to %1$s.</string>
+    <string name="link_leave">Use another code</string>
+
+    <string name="calibrate">Compare the microphones</string>
+    <string name="calibrate_why">Microphones hear differently, so do this once, and again when you add a device. Put all devices side by side, then tap the button on one of them.</string>
+    <string name="calibrate_say">With all devices side by side, say “Hey Claude” %1$d times, a few seconds apart. Heard: %2$d of %1$d</string>
+    <string name="calibrate_missing">That one didn\'t count, because it didn\'t reach %1$s. Say it again.</string>
+    <string name="calibrate_done">Done. From now on the closest device answers.</string>
+
+    <string name="tuning_title">Tuning</string>
+    <string name="sensitivity">Sensitivity: %1$d%%</string>
+    <string name="sensitivity_desc">Higher reacts more easily but may open by accident. Lower is stricter.</string>
+
+    <string name="logs_title">Logs</string>
+    <string name="logs_desc">What the app did and when. Never what you said. Send asks what went wrong and sends it with the last 30 minutes, without the names of your devices. Only the makers of this app can read it.</string>
+    <string name="logs_send">Send</string>
+    <string name="logs_copy">Copy</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_copied">Copied</string>
+    <string name="logs_subject">Hey Claude Beta log</string>
+    <string name="logs_sent">Sent. It has the number %1$s.</string>
+    <string name="why_title">What went wrong?</string>
+    <string name="why_label">Description</string>
+    <string name="why_desc">What did you do, and what happened instead? The last 30 minutes of the log are sent with it.</string>
+    <string name="logs_nothing">Nothing was logged in the last 30 minutes.</string>
+    <string name="logs_too_many">Not sent, because many logs came in just now. Try again in an hour.</string>
+    <string name="logs_not_sent">Not sent: %1$s</string>
+
+    <string name="update_title">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_version">You have version %1$s.</string>
+    <string name="update_checking">Looking for a newer version…</string>
+    <string name="update_none">Version %1$s is the newest.</string>
+    <string name="update_available">Build %1$d is available. You have version %2$s.</string>
+    <string name="update_news">What\'s new</string>
+    <string name="update_now">Update now</string>
+    <string name="update_downloading">Downloading build %1$d: %2$d%%</string>
+    <string name="update_installing">Downloaded. Android asks you to install it.</string>
+    <string name="update_failed">The update didn\'t work. %1$s</string>
+    <string name="update_channel">Updates</string>
+    <string name="update_done">Hey Claude was updated</string>
+    <string name="update_done_text">Tap to start listening again.</string>
+
+    <string name="footer_privacy">Audio is processed on the phone in 80 ms pieces and is never stored or sent by this app. It uses the network only for “Your devices”, on your own Wi-Fi, and when you tap “Check for updates”.</string>
+    <string name="footer_unofficial">Unofficial project. Not affiliated with or endorsed by Anthropic.</string>
+</resources>

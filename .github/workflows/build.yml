@@ -1,0 +1,60 @@
+name: Release the phone app
+# Started by hand. "Check for updates" in the app looks at the releases of this repository.
+on:
+  workflow_dispatch:
+concurrency:
+  group: release-phone
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/emulator.yml
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      # Builds up to 47 were made elsewhere, so the numbers go on from there.
+      OFFSET: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: The key, without which the app wouldn't install over the one before
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          [ -n "$SIGNING_KEY" ] || { echo "::error::The secret SIGNING_KEY is missing."; exit 1; }
+          mkdir -p signing
+          echo "$SIGNING_KEY" | tr -d '\r\n ' | base64 -d > signing/personal.p12
+      - name: Build
+        env:
+          LOGS_URL: ${{ secrets.LOGS_URL }}
+        run: |
+          [ -n "$LOGS_URL" ] || { echo "::error::The secret LOGS_URL is missing."; exit 1; }
+          export BUILD_NUMBER=$((GITHUB_RUN_NUMBER + OFFSET))
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest :app:assembleRelease --no-daemon
+          rm signing/personal.p12
+      - name: Is it signed with the same key as before?
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk hey-claude.apk
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs hey-claude.apk | tee certs.txt
+          grep -qi bf7baba19c7fb93ba56fc7d7b7dd0d7c8f8751973b08e20df563bc5681da7856 certs.txt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum hey-claude.apk
+          number=$((GITHUB_RUN_NUMBER + OFFSET))
+          { sed -n '/^## Phone/,/^## Laptop/p' NEWS.md | grep '^- '; echo; echo "Not affiliated with Anthropic."; } > news.txt
+          gh release create "build-$number" hey-claude.apk --target "$GITHUB_SHA" --title "Hey Claude Beta for Android 1.0.$number" --notes-file news.txt --latest
