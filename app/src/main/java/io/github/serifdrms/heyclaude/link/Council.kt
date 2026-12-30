@@ -7,7 +7,7 @@ import kotlin.math.log10
  * Works out which device answers when several heard the same "Hey Claude": the one that heard it
  * loudest after correction. One device, the arbiter, decides for all, so they can't come to
  * different conclusions; the others decide by themselves only if they hear nothing from it.
- * Times are in milliseconds. Council in Link.cs is the same.
+ * Times are in milliseconds. Council.cs in the laptop app is the same.
  */
 class Council(private val me: Long) {
 

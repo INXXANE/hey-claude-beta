@@ -59,7 +59,7 @@ Get-Content link.txt
 
 ## Rules that keep both apps working together
 
-- The link between devices is written twice, in `app/…/link/` and `windows/Link.cs`. Change both together. `LinkTest` on each side checks the same bytes.
+- The link between devices is written twice, in `app/…/link/` and in `windows/Link.cs`, `LinkCodec.cs` and `Council.cs`. Change both together. `LinkTest` on each side checks the same bytes.
 - Detection is also written twice, in `app/…/wakeword/` and `windows/Detection.cs`. Both have to give the same scores.
 - `NEWS.md` holds what **Check for updates** shows for the next version. Write only what a user notices.
 

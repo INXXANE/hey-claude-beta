@@ -38,7 +38,7 @@ data class Device(val id: Long, val kind: DeviceKind, val name: String)
 
 /**
  * What paired devices send each other. Every message is signed, and voice training is encrypted,
- * with keys made from the pairing code. Link.cs in the laptop app does exactly the same.
+ * with keys made from the pairing code. LinkCodec.cs in the laptop app does exactly the same.
  */
 class LinkCodec(key: ByteArray) {
 

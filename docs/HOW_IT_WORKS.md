@@ -43,7 +43,7 @@ Two apps can't usefully record at once, so the app never opens the microphone wh
 
 ## Several devices
 
-`link/` and `windows/Link.cs` are the same protocol, on UDP and TCP port 47823; `LinkCodec.kt` describes the packets. `LinkTest` on both sides checks the same bytes, so neither can drift away from the other.
+`link/` and `windows/Link.cs`, `LinkCodec.cs` and `Council.cs` are the same protocol, on UDP and TCP port 47823; `LinkCodec.kt` describes the packets. `LinkTest` on both sides checks the same bytes, so neither can drift away from the other.
 
 - **Who answers:** every device reports how loudly it heard the phrase, plus its correction. The phone with the lowest id decides for all (`Council`), and if it is silent for 0.9 s the others come to the same result by themselves.
 - **Corrections:** three takes side by side; a device gets the loudest average minus its own.
