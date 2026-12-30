@@ -151,6 +151,7 @@ static class ClaudeApp
 
             // Pressing makes Claude the active window. Hand that back at once, so typing isn't lost.
             int returned = 0;
+            long nextReturn = 0;
             long nextLook = pressed + 250, lastPress = pressed;
             // While Claude is still opening, its button is there before it does anything. So press it until it works.
             // An open Claude can ignore the first press too. Then its window is opened for the user to see, and pressed once more.
@@ -185,9 +186,11 @@ static class ClaudeApp
                         if (!fresh) limit = clock.ElapsedMilliseconds + 4_000;
                     }
                 }
-                if (!inFront && !opened && Owner(GetForegroundWindow()) == Owner(window) && returned < 8)
+                if (!inFront && !opened && Owner(GetForegroundWindow()) == Owner(window) && returned < 20 && clock.ElapsedMilliseconds >= nextReturn)
                 {
                     returned++;
+                    // Windows needs a moment for it, so the next try waits a little.
+                    nextReturn = clock.ElapsedMilliseconds + 40;
                     GiveFocus(before);
                     ToTop(window);
                 }
@@ -220,7 +223,12 @@ static class ClaudeApp
                     // Let the minimise animation end before the window becomes opaque again.
                     Thread.Sleep(300);
                 }
-                if (Owner(GetForegroundWindow()) == Owner(window)) GiveFocus(before);
+                for (int i = 0; i < 10 && Owner(GetForegroundWindow()) == Owner(window); i++)
+                {
+                    GiveFocus(before);
+                    Thread.Sleep(30);
+                }
+                if (Owner(GetForegroundWindow()) == Owner(window)) Store.Log("Claude's window kept the keyboard");
                 MakeOpaque(window, wasLayered);
             }
         }
@@ -448,8 +456,12 @@ static class ClaudeApp
         uint me = GetCurrentThreadId();
         uint front = GetWindowThreadProcessId(GetForegroundWindow(), out _);
         bool joined = front != 0 && front != me && AttachThreadInput(me, front, true);
-        SetForegroundWindow(target);
+        bool done = SetForegroundWindow(target);
         if (joined) AttachThreadInput(me, front, false);
+        if (done && GetForegroundWindow() == target) return;
+        // Windows allows it for the app that had the last input. A mouse movement of nothing counts as that.
+        mouse_event(1, 0, 0, 0, IntPtr.Zero);
+        SetForegroundWindow(target);
     }
 
     static void MakeTransparent(IntPtr h)
@@ -542,6 +554,7 @@ static class ClaudeApp
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
