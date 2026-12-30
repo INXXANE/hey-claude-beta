@@ -397,8 +397,15 @@ static class EchoTest
             report.WriteLine($"the sound moves to {other.FriendlyName}, {(old ? "as before" : "now")}: loudness {loud:F0}, at the end {Math.Sqrt(Power(all.TakeLast(2 * Rate))):F0}, Claude gets {soon} ms of its echo in the first 3 s, {later} ms after that");
             return loud < 100 ? (-1, -1) : (soon, later);
         }
-        var (unguarded, _) = Moved(true);
-        var (now, later) = Moved(false);
+        // Whether the old way lets an echo through depends on the moment, so it gets a few tries. The new way must never.
+        int unguarded = 0, now = 0, later = 0;
+        for (int i = 0; i < 4 && unguarded is >= 0 and < 40; i++)
+        {
+            unguarded = Moved(true).soon;
+            var (soon, after) = Moved(false);
+            now = soon < 0 || now < 0 ? -1 : Math.Max(now, soon);
+            later = Math.Max(later, after);
+        }
         Check(unguarded >= 40, "without silence at that moment, the test shows an echo when the sound moves to other speakers");
         Check(now is >= 0 and < 40 && later < 200, "Claude doesn't hear itself when the sound moves to other speakers");
 
