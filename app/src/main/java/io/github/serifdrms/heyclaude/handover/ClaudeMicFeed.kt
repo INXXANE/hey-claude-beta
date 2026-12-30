@@ -122,6 +122,7 @@ class ClaudeMicFeed(base: Context) {
                 return
             }
             note("switched over")
+            earlyUntil = SystemClock.elapsedRealtime() + EARLY_MS
             var last: Short = 0
             for (at in sentence.indices step CHUNK) {
                 val piece = sentence.copyOfRange(at, minOf(at + CHUNK, sentence.size))
@@ -136,6 +137,7 @@ class ClaudeMicFeed(base: Context) {
             report = "Passed %.1f s of speech to Claude (%s)".format(sentence.size / RATE_IN.toFloat(), notes)
         } catch (t: Throwable) {
             Log.w(TAG, "Feeding failed", t)
+            claudeEnded = t is Ended
             report = "Stopped: ${t.message} ($notes)"
         } finally {
             val before = claudeRecording() != null
@@ -177,11 +179,21 @@ class ClaudeMicFeed(base: Context) {
         return ". Claude's mic afterwards: $last"
     }
 
+    /** Claude ended the call by itself right after it began, so nobody heard the sentence. */
+    private class Ended : IOException("Claude ended the call before it had heard the sentence")
+
+    /** Until when a call that ends was hardly ended by the user. */
+    private var earlyUntil = 0L
+
     /** Sound only counts while Claude is recording, so it waits whenever Claude isn't. */
     private fun write(out: AudioTrack, pcm: ShortArray) {
         var at = 0
         val giveUp = SystemClock.elapsedRealtime() + GAP_TIMEOUT_MS
+        var seen = SystemClock.elapsedRealtime()
         while (at < pcm.size) {
+            val now = SystemClock.elapsedRealtime()
+            if (listening) seen = now
+            else if (seen < earlyUntil && now - seen >= ReadySignal.ENDED_MS) throw Ended()
             if (SystemClock.elapsedRealtime() > giveUp) throw IOException("Claude stopped taking sound")
             if (!listening) {
                 Thread.sleep(20)
@@ -403,6 +415,7 @@ class ClaudeMicFeed(base: Context) {
         const val RATE_IN = 16_000
         const val RATE_OUT = 48_000
         const val CONNECT_TIMEOUT_MS = 30_000L
+        const val EARLY_MS = 3_000L
         const val GAP_TIMEOUT_MS = 12_000L
         const val SWITCH_TIMEOUT_MS = 4_000L
         const val SWITCH_STEADY_MS = 150L
