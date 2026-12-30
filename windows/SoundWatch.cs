@@ -30,6 +30,12 @@ sealed class SoundWatch : IDisposable
     /// <summary>This app has turned Claude's microphone off, not the user, who may want it to stay off.</summary>
     bool _mutedHere;
 
+    /// <summary>Claude has ignored the button that turns its microphone off. That it is on then says nothing about the user.</summary>
+    bool _stuck;
+    int _retries;
+    long _nextRetry;
+    const int RetryAfter = 30_000, MostRetries = 5;
+
     /// <summary>The user has ended the last conversation by hand. Then nothing waits for more words.</summary>
     bool _byHand;
     /// <summary>Until then Claude's sound is the one for the button that the user has pressed.</summary>
@@ -225,7 +231,7 @@ sealed class SoundWatch : IDisposable
                     }
                     else wasOpen = false;
                     bool listens = sound.ClaudeListens() != null;
-                    if (!listens) muted = other = false;
+                    if (!listens) muted = other = _stuck = false;
                     // Also if its button is off, because the user can turn that on at any time. Without this Claude would hear silence.
                     else _echo.Need();
                     // Claude goes on recording with its microphone off, so only the button shows that it's on again.
@@ -237,11 +243,27 @@ sealed class SoundWatch : IDisposable
                         if (seenOn >= 2) muted = false;
                     }
                     if (!muted) seenOn = 0;
+                    if (_stuck && listens && !quiet && _retries < MostRetries && now >= _nextRetry && now - spoke > RetryAfter)
+                    {
+                        // Only the button: nobody talks, so the other sound stays as it is.
+                        _retries++;
+                        bool off = ClaudeApp.VoiceNow() != ClaudeApp.Voice.On;
+                        if (!off) using (new Hush(400)) off = ClaudeApp.StopListening();
+                        Store.Log($"Claude's microphone tried again: off: {off}");
+                        _nextRetry = Environment.TickCount64 + RetryAfter;
+                        if (off)
+                        {
+                            (_stuck, _mutedHere, muted) = (false, true, true);
+                            seenOn = 0;
+                            nextLook = 0;
+                            continue;
+                        }
+                    }
                     if (listens && !muted && !_idle)
                     {
                         micSeen = now;
                         _mutedHere = false;
-                        if (!other)
+                        if (!other && !_stuck)
                         {
                             // The user has turned it on by hand. Anything but voice mode, such as dictation, is left alone.
                             other = ClaudeApp.VoiceIsOpen() != true;
@@ -337,7 +359,7 @@ sealed class SoundWatch : IDisposable
     /// <param name="byItself">Claude began it, not the user.</param>
     bool Talk(OtherSound sound, Conversation talk, bool byItself)
     {
-        _mutedHere = _byHand = _idle = false;
+        _mutedHere = _byHand = _idle = _stuck = false;
         sound.Lower();
         while (talk.Open == null && !_stop) Thread.Sleep(50);
         if (talk.Open != true)
@@ -443,6 +465,7 @@ sealed class SoundWatch : IDisposable
             using (new Hush(400)) off = ClaudeApp.StopListening();
             // If Claude has only talked to itself, the next word must not start that again.
             _mutedHere = off && !turns.Alone;
+            (_stuck, _retries, _nextRetry) = (!off, 0, Environment.TickCount64 + RetryAfter);
             Store.Log($"Conversation over: {why}; microphone off: {off}");
             return true;
         }

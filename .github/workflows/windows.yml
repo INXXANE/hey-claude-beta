@@ -79,6 +79,9 @@ jobs:
           - name: a call that stays open
             sound: true
             run: windows/test/always.ps1
+          - name: a microphone button that Claude ignores
+            sound: true
+            run: windows/test/stuck.ps1
           - name: the phrase over loud music
             sound: true
             run: windows/test/overmusic.ps1

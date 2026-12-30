@@ -4,7 +4,8 @@
 <button id="end" aria-label="End voice mode" hidden>End</button>
 <script>
 // Claude's voice mode. The first two calls Claude ends by itself, and the third one the user hangs up.
-let mic, sound, calls = 0;
+// With #stuck Claude ignores the button that turns its microphone off, the first two times.
+let mic, sound, calls = 0, ignored = 0;
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
 const title = t => document.title = 'Stand-in chat ' + t;
 async function speak(seconds) {
@@ -28,6 +29,7 @@ function close(why) {
 end.onclick = () => close('HUNG UP ');
 v.onclick = async () => {
   if (mic) {
+    if (location.hash == '#stuck' && ignored < 2) return title('IGNORED ' + ++ignored);
     v.setAttribute('aria-label', 'Turn on microphone');
     return title('MUTED ' + calls);
   }
@@ -42,6 +44,6 @@ v.onclick = async () => {
   await speak(4);
   // Longer than after which the app used to turn the microphone off.
   await wait(32);
-  if (call == calls) close('CLOSED ');
+  if (call == calls && location.hash != '#stuck') close('CLOSED ');
 };
 </script>
